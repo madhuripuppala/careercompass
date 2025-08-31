@@ -1,21 +1,14 @@
-
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Default deny all access
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Allow read/write access to posts for any authenticated user.
-    match /posts/{postId} {
+    // Allow authenticated users to read and write to any document in the 'posts' collection
+    match /posts/{document=**} {
       allow read, write: if request.auth != null;
     }
-    
-    // Allow read/write access to studyRooms for any authenticated user.
-    match /studyRooms/{roomId} {
+
+    // Allow authenticated users to read and write to any document in the 'studyRooms' collection
+    match /studyRooms/{document=**} {
       allow read, write: if request.auth != null;
     }
   }
@@ -23,16 +16,9 @@ service cloud.firestore {
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow public read access to all files.
-    // This allows anyone to see images posted in the feed.
-    match /{allPaths=**} {
-      allow read;
-    }
-
-    // Allow authenticated users to write to their own folder within 'images'.
-    // This secures uploads so users can't overwrite each other's files.
-    match /images/{userId}/{allPaths=**} {
-      allow write: if request.auth != null && request.auth.uid == userId;
+    // Allow authenticated users to upload any file to the 'images' folder
+    match /images/{allPaths=**} {
+      allow write: if request.auth != null;
     }
   }
 }
