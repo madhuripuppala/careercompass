@@ -1,25 +1,35 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow authenticated users to read and create posts
+
+    // Rules for the 'posts' collection
     match /posts/{postId} {
-      allow read, create: if request.auth != null;
-      // Add any update/delete logic here if needed in the future
+      // Authenticated users can read and update any post
+      allow read, update: if request.auth != null;
+      // Authenticated users can create new posts
+      allow create: if request.auth != null;
     }
-    
-    // Allow authenticated users to manage study rooms
+
+    // Rules for the 'studyRooms' collection
     match /studyRooms/{roomId} {
-      allow read, write: if request.auth != null;
+      // Authenticated users can read, create, and update study rooms
+      allow read, create, update: if request.auth != null;
     }
   }
 }
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow authenticated users to upload to the 'images' folder
+    // Authenticated users can write to their own folder within 'images'
     match /images/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Anyone can read any image
+    match /images/{allPaths=**} {
+      allow read: if true;
     }
   }
 }
