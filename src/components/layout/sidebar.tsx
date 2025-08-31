@@ -21,6 +21,7 @@ import { useAuth } from '@/context/auth-context';
 import { getAuth, signOut } from 'firebase/auth';
 import { app } from '@/lib/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { ThemeToggle } from './theme-toggle';
 
 
 const menuItems = [
@@ -83,24 +84,36 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarSeparator />
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <div className="flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm">
-                    <Avatar className="h-8 w-8">
-                        <AvatarImage src={user?.photoURL || undefined} />
-                        <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-col truncate">
-                        <span className="font-semibold">{user?.displayName || user?.email}</span>
-                        <span className="text-xs text-muted-foreground">Student</span>
-                    </div>
+         <div className="flex items-center justify-between p-2 group-data-[collapsible=icon]:justify-center">
+            <div className="flex items-center gap-2 overflow-hidden">
+                 <Avatar className="h-8 w-8">
+                    <AvatarImage src={user?.photoURL || undefined} />
+                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
+                    <span className="font-semibold">{user?.displayName || user?.email}</span>
+                    <span className="text-xs text-muted-foreground">Student</span>
                 </div>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
+            </div>
+             <SidebarMenuButton 
+                onClick={handleLogout} 
+                className="h-8 w-8 group-data-[collapsible=icon]:hidden"
+                variant="ghost"
+                size="icon"
+                tooltip={{ children: 'Logout', hidden: state === 'expanded' }}
+             >
+                <LogOut className="h-5 w-5" />
+             </SidebarMenuButton>
+        </div>
+        <SidebarMenu>
+            <SidebarMenuItem className="group-data-[collapsible=expanded]:hidden">
                 <SidebarMenuButton onClick={handleLogout} tooltip={{ children: 'Logout', hidden: state === 'expanded' }}>
                     <LogOut className="h-5 w-5" />
                     <span>Logout</span>
                 </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <ThemeToggle />
             </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
