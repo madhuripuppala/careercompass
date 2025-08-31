@@ -54,37 +54,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
   
   const isAuthPage = pathname === '/login' || pathname === '/signup';
+  
+  // If we are on an auth page and there is no user, render the auth page (children)
   if (isAuthPage && !user) {
     return <>{children}</>;
   }
 
+  // If we are not on an auth page and there IS a user, render the app
   if (!isAuthPage && user) {
      return <AuthContext.Provider value={{ user, loading }}>{children}</AuthContext.Provider>;
   }
   
-  return null;
+  // In other cases (like navigating between auth pages), return a loading state or null
+  // to avoid rendering anything until the redirect logic kicks in.
+  return (
+      <div className="flex h-screen w-screen items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
 };
 
 export const useAuth = () => useContext(AuthContext);
-
-export const AuthGuard = ({ children }: { children: ReactNode }) => {
-    const { user, loading } = useAuth();
-    const router = useRouter();
-    const pathname = usePathname();
-
-    useEffect(() => {
-        if (!loading && !user && pathname !== '/login' && pathname !== '/signup') {
-            router.push('/login');
-        }
-    }, [user, loading, router, pathname]);
-
-    if (loading) {
-        return (
-          <div className="flex h-screen w-screen items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        );
-    }
-    
-    return <>{children}</>;
-}
