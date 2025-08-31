@@ -9,8 +9,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send } from 'lucide-react';
-import { app } from '@/lib/firebase';
+import { app, storage } from '@/lib/firebase';
 import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -38,12 +39,14 @@ type Post = {
   cheers: number;
   notesCount: number;
   participants: number;
+  imageUrl?: string;
 };
 
 function PostInput({ onPost, isPosting }: { onPost: (content: string, category: string, file: File | null) => Promise<void>; isPosting: boolean }) {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
 
@@ -53,6 +56,10 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
       setContent('');
       setCategory('');
       setFile(null);
+      if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+          setPreviewUrl(null);
+      }
       if(fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -62,8 +69,15 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
         setFile(selectedFile);
-        console.log('Selected file:', selectedFile.name);
+        if (selectedFile.type.startsWith('image/')) {
+            setPreviewUrl(URL.createObjectURL(selectedFile));
+        } else {
+            setPreviewUrl(null);
+        }
     }
   };
 
@@ -87,7 +101,12 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
               className="border-none focus-visible:ring-0 shadow-none text-base"
               disabled={isPosting}
             />
-             {file && (
+            {previewUrl && (
+              <div className="mt-4">
+                <Image src={previewUrl} alt="Preview" width={400} height={400} className="rounded-lg object-cover max-h-96 w-auto" />
+              </div>
+            )}
+             {file && !previewUrl && (
               <div className="mt-2 text-sm text-muted-foreground">
                 Attached: {file.name}
               </div>
@@ -145,6 +164,7 @@ export function MilestoneFeed() {
             cheers: data.cheers || 0,
             notesCount: data.notesCount || 0,
             participants: data.participants || 0,
+            imageUrl: data.imageUrl,
         });
       });
       setPosts(postsData);
@@ -161,9 +181,14 @@ export function MilestoneFeed() {
     if (!user) return;
     setIsPosting(true);
     const db = getFirestore(app);
-    try {
+    let imageUrl = '';
 
-      // TODO: Handle file upload to Firebase Storage and get URL
+    try {
+       if (file) {
+        const storageRef = ref(storage, `images/${user.uid}/${Date.now()}-${file.name}`);
+        const uploadResult = await uploadBytes(storageRef, file);
+        imageUrl = await getDownloadURL(uploadResult.ref);
+      }
 
       await addDoc(collection(db, "posts"), {
         content: content,
@@ -177,7 +202,7 @@ export function MilestoneFeed() {
         cheers: 0,
         notesCount: 0,
         participants: 0,
-        // imageUrl: uploadedImageUrl,
+        imageUrl: imageUrl,
       });
     } catch (error) {
       console.error("Error adding document: ", error);
@@ -219,10 +244,15 @@ export function MilestoneFeed() {
              </CardHeader>
             <CardContent className="p-4 pt-0">
               <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
-              {/* Placeholder for image */}
-              <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
+              {post.imageUrl ? (
+                <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
+                    <Image src={post.imageUrl} alt="Milestone image" width={800} height={400} className="rounded-md object-cover" />
+                </div>
+              ) : (
+                <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
                   <Image src="https://picsum.photos/800/400" alt="Milestone image" width={800} height={400} className="rounded-md object-cover" />
-              </div>
+                </div>
+              )}
             </CardContent>
             <CardFooter className="flex-col items-start gap-2 bg-muted/20 p-2">
                 <div className='flex items-center gap-2 text-sm text-muted-foreground'>
