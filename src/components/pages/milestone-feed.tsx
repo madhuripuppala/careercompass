@@ -116,7 +116,7 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
       </CardContent>
       <CardFooter className="flex-col sm:flex-row flex items-center justify-between gap-2 bg-muted/50 p-3">
           <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Select value={category} onValueChange={setCategory}>
+            <Select value={category} onValueChange={setCategory} disabled={isPosting}>
                 <SelectTrigger className="w-full sm:w-[180px] bg-background">
                     <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
@@ -180,11 +180,12 @@ export function MilestoneFeed() {
   const handlePost = async (content: string, category: string, file: File | null) => {
     if (!user) return;
     setIsPosting(true);
-    const db = getFirestore(app);
-    let imageUrl = '';
-
+    
     try {
-       if (file) {
+      const db = getFirestore(app);
+      let imageUrl = '';
+
+      if (file) {
         const storageRef = ref(storage, `images/${user.uid}/${Date.now()}-${file.name}`);
         const uploadResult = await uploadBytes(storageRef, file);
         imageUrl = await getDownloadURL(uploadResult.ref);
@@ -194,7 +195,7 @@ export function MilestoneFeed() {
         content: content,
         category: category,
         author: {
-          name: user.displayName || user.email, 
+          name: user.displayName || user.email,
           avatar: user.photoURL,
           uid: user.uid,
         },
@@ -244,13 +245,9 @@ export function MilestoneFeed() {
              </CardHeader>
             <CardContent className="p-4 pt-0">
               <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
-              {post.imageUrl ? (
+              {post.imageUrl && (
                 <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
                     <Image src={post.imageUrl} alt="Milestone image" width={800} height={400} className="rounded-md object-cover" />
-                </div>
-              ) : (
-                <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
-                  <Image src="https://picsum.photos/800/400" alt="Milestone image" width={800} height={400} className="rounded-md object-cover" />
                 </div>
               )}
             </CardContent>
