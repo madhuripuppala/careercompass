@@ -1,6 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
+import { useActionState } from 'react';
+import { useFormStatus } from 'react-dom';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ function SubmitButton() {
 }
 
 export function RoadmapView() {
-  const [state, formAction] = useFormState(personalizeMilestoneAction, initialState);
+  const [state, formAction] = useActionState(personalizeMilestoneAction, initialState);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export function RoadmapView() {
       {initialRoadmap.map((milestone) => (
         <AccordionItem key={milestone.id} value={milestone.id}>
           <AccordionTrigger className="text-lg font-medium">{milestone.title}</AccordionTrigger>
+
           <AccordionContent className="space-y-4">
             <p className="text-muted-foreground">{milestone.description}</p>
             
