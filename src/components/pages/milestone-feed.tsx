@@ -1,7 +1,8 @@
 
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -39,18 +40,36 @@ type Post = {
   participants: number;
 };
 
-function PostInput({ onPost, isPosting }: { onPost: (content: string, category: string) => Promise<void>; isPosting: boolean }) {
+function PostInput({ onPost, isPosting }: { onPost: (content: string, category: string, file: File | null) => Promise<void>; isPosting: boolean }) {
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
 
   const handlePost = async () => {
     if (content.trim() && category) {
-      await onPost(content, category);
+      await onPost(content, category, file);
       setContent('');
       setCategory('');
+      setFile(null);
+      if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = event.target.files?.[0];
+    if (selectedFile) {
+        setFile(selectedFile);
+        console.log('Selected file:', selectedFile.name);
+    }
+  };
+
+  const handlePaperclipClick = () => {
+    fileInputRef.current?.click();
+  }
 
   return (
     <Card className="overflow-hidden">
@@ -68,6 +87,11 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
               className="border-none focus-visible:ring-0 shadow-none text-base"
               disabled={isPosting}
             />
+             {file && (
+              <div className="mt-2 text-sm text-muted-foreground">
+                Attached: {file.name}
+              </div>
+            )}
           </div>
         </div>
       </CardContent>
@@ -83,7 +107,8 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
                     ))}
                 </SelectContent>
             </Select>
-            <Button variant="ghost" size="icon">
+            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
+            <Button variant="ghost" size="icon" onClick={handlePaperclipClick} disabled={isPosting}>
                 <Paperclip className="h-5 w-5" />
             </Button>
           </div>
@@ -132,11 +157,14 @@ export function MilestoneFeed() {
     return () => unsubscribe();
   }, []);
 
-  const handlePost = async (content: string, category: string) => {
+  const handlePost = async (content: string, category: string, file: File | null) => {
     if (!user) return;
     setIsPosting(true);
     const db = getFirestore(app);
     try {
+
+      // TODO: Handle file upload to Firebase Storage and get URL
+
       await addDoc(collection(db, "posts"), {
         content: content,
         category: category,
@@ -149,6 +177,7 @@ export function MilestoneFeed() {
         cheers: 0,
         notesCount: 0,
         participants: 0,
+        // imageUrl: uploadedImageUrl,
       });
     } catch (error) {
       console.error("Error adding document: ", error);
