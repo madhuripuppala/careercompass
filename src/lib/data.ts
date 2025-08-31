@@ -119,7 +119,7 @@ export const careers: Career[] = [
     },
     timeline: [
       { id: 'ds-1', title: 'Strengthen Math & Statistics', description: 'Review linear algebra, calculus, and probability.', duration: '3 Months' },
-      { id: 'ds-2', title: 'Learn Python for Data Science', description: 'Master libraries like Pandas, NumPy, and Scikit-learn.', duration: '4 Months' },
+      { id: 'ds-2', title: 'Learn Python for Data Science', description: 'Master libraries like Pandas, NumPy, and Scikit-learn.', duration: '4 months' },
       { id: 'ds-3', title: 'Study Machine Learning Concepts', description: 'Understand various algorithms and their applications.', duration: '4 Months' },
       { id: 'ds-4', title: 'Complete a Kaggle Competition', description: 'Apply your skills to a real-world dataset.', duration: '2 Months' },
       { id: 'ds-5', title: 'Build an End-to-End ML Project', description: 'From data collection to model deployment.', duration: '3 Months' },
@@ -127,13 +127,6 @@ export const careers: Career[] = [
     ],
   },
 ];
-
-export const studyGroups = [
-    { id: '1', title: 'Frontend Wizards', topic: 'React & Next.js', members: 12, capacity: 20 },
-    { id: '2', title: 'Python Coders', topic: 'Data Structures & Algorithms', members: 8, capacity: 15 },
-    { id: '3', title: 'Design Thinkers', topic: 'UI/UX Case Studies', members: 15, capacity: 25 },
-    { id: '4', title: 'AI Explorers', topic: 'Machine Learning Projects', members: 5, capacity: 10 },
-]
 
 export const meetups = [
     { id: '1', title: 'Bangalore Frontend Meetup', date: 'Oct 26, 2024', location: 'Virtual', topic: 'State of React 2024' },
