@@ -1,7 +1,7 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
-import { communityFeed as initialFeed, type CommunityPost } from '@/lib/data';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,14 @@ import { CheckCircle, Award, Loader2 } from 'lucide-react';
 import { app } from '@/lib/firebase';
 import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
+import { useAuth } from '@/context/auth-context';
 
 type Post = {
   id: string;
   author: {
     name: string;
-    avatar: string;
+    avatar: string | null;
+    uid: string;
   };
   action: string;
   timestamp: any;
@@ -24,6 +26,7 @@ type Post = {
 
 function PostInput({ onPost, isPosting }: { onPost: (content: string) => Promise<void>; isPosting: boolean }) {
   const [content, setContent] = useState('');
+  const { user } = useAuth();
 
   const handlePost = async () => {
     if (content.trim()) {
@@ -37,8 +40,8 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string) => Promise
       <CardHeader className="pb-4">
         <div className="flex items-start gap-4">
           <Avatar>
-            <AvatarImage src="https://i.pravatar.cc/40?u=current_user" />
-            <AvatarFallback>YOU</AvatarFallback>
+            <AvatarImage src={user?.photoURL || undefined} />
+            <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
             <Input
@@ -63,6 +66,7 @@ export function CommunityFeed() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [isPosting, setIsPosting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
 
   useEffect(() => {
     const db = getFirestore(app);
@@ -84,14 +88,16 @@ export function CommunityFeed() {
   }, []);
 
   const handlePost = async (content: string) => {
+    if (!user) return;
     setIsPosting(true);
     const db = getFirestore(app);
     try {
       await addDoc(collection(db, "posts"), {
         action: content,
-        author: { // In a real app, this would be the current logged-in user
-          name: 'Your Name', 
-          avatar: 'https://i.pravatar.cc/40?u=current_user'
+        author: {
+          name: user.displayName || user.email, 
+          avatar: user.photoURL,
+          uid: user.uid,
         },
         timestamp: serverTimestamp(),
         type: 'custom'
@@ -120,7 +126,7 @@ export function CommunityFeed() {
             <CardContent className="p-6">
               <div className="flex items-start gap-4">
                 <Avatar>
-                  <AvatarImage src={post.author.avatar} alt={post.author.name} />
+                  <AvatarImage src={post.author.avatar || undefined} alt={post.author.name} />
                   <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">

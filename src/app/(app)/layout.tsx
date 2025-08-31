@@ -1,8 +1,10 @@
+
 'use client';
 
 import { AppSidebar } from '@/components/layout/sidebar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
+import { AuthProvider } from '@/context/auth-context';
 
 const getTitle = (pathname: string): string => {
     if (pathname === '/') return 'Community Feed';
@@ -17,7 +19,7 @@ const getTitle = (pathname: string): string => {
     return 'Career Compass';
 }
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function AppWithLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const title = getTitle(pathname);
 
@@ -33,4 +35,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+    return (
+        <AuthProvider>
+            <AppWithLayout>
+                {children}
+            </AppWithLayout>
+        </AuthProvider>
+    )
 }

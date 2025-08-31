@@ -1,8 +1,9 @@
+
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Users, Search, Map as MapIcon, Briefcase, Book, Calendar, Menu, GraduationCap, Sparkles } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Users, Search, Map as MapIcon, Briefcase, Book, Calendar, Menu, GraduationCap, Sparkles, LogOut } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -11,9 +12,16 @@ import {
   SidebarMenuButton,
   SidebarContent,
   SidebarTrigger,
+  SidebarFooter,
+  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import { Icons } from '@/components/icons';
 import { useSidebar } from '@/components/ui/sidebar';
+import { useAuth } from '@/context/auth-context';
+import { getAuth, signOut } from 'firebase/auth';
+import { app } from '@/lib/firebase';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+
 
 const menuItems = [
   { href: '/', label: 'Community', icon: Users },
@@ -27,7 +35,15 @@ const menuItems = [
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { state, isMobile } = useSidebar();
+  const { user } = useAuth();
+  
+  const handleLogout = async () => {
+    const auth = getAuth(app);
+    await signOut(auth);
+    router.push('/login');
+  };
 
   const isLinkActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -65,6 +81,29 @@ export function AppSidebar() {
           ))}
         </SidebarMenu>
       </SidebarContent>
+      <SidebarFooter>
+        <SidebarSeparator />
+        <SidebarMenu>
+            <SidebarMenuItem>
+                <div className="flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm">
+                    <Avatar className="h-8 w-8">
+                        <AvatarImage src={user?.photoURL || undefined} />
+                        <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col truncate">
+                        <span className="font-semibold">{user?.displayName || user?.email}</span>
+                        <span className="text-xs text-muted-foreground">Student</span>
+                    </div>
+                </div>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+                <SidebarMenuButton onClick={handleLogout} tooltip={{ children: 'Logout', hidden: state === 'expanded' }}>
+                    <LogOut className="h-5 w-5" />
+                    <span>Logout</span>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 }
