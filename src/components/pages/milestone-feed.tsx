@@ -11,12 +11,15 @@ import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send } from 'lucide-react';
 import { app, storage } from '@/lib/firebase';
 import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { getStorage, ref, uploadBytes, getDownloadURL, uploadBytesResumable } from "firebase/storage";
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { getSignedUploadUrlAction } from '@/lib/actions';
+import { useToast } from '@/hooks/use-toast';
+
 
 const milestoneCategories = [
   { value: 'career', label: 'Career' },
@@ -146,6 +149,7 @@ export function MilestoneFeed() {
   const [isPosting, setIsPosting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
     const db = getFirestore(app);
@@ -171,26 +175,50 @@ export function MilestoneFeed() {
       setIsLoading(false);
     }, (error) => {
         console.error("Error fetching posts: ", error);
+        toast({
+          variant: 'destructive',
+          title: 'Error fetching posts',
+          description: error.message,
+        })
         setIsLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [toast]);
 
   const handlePost = async (content: string, category: string, file: File | null) => {
     if (!user) return;
     setIsPosting(true);
     
+    let publicUrl = '';
+
     try {
+        if (file) {
+            const { data: signedUrl, error: signedUrlError } = await getSignedUploadUrlAction({
+                contentType: file.type,
+                size: file.size,
+                uid: user.uid,
+                fileName: file.name
+            });
+
+            if (signedUrlError || !signedUrl) {
+                throw new Error(signedUrlError || 'Could not get signed URL.');
+            }
+            
+            const uploadResponse = await fetch(signedUrl, {
+                method: 'PUT',
+                body: file,
+                headers: { 'Content-Type': file.type },
+            });
+
+            if (!uploadResponse.ok) {
+                throw new Error('Upload failed.');
+            }
+            // The public URL is the signed URL without the query parameters
+            publicUrl = signedUrl.split('?')[0];
+        }
+
       const db = getFirestore(app);
-      let imageUrl = '';
-
-      if (file) {
-        const storageRef = ref(storage, `images/${user.uid}/${Date.now()}-${file.name}`);
-        const uploadResult = await uploadBytes(storageRef, file);
-        imageUrl = await getDownloadURL(uploadResult.ref);
-      }
-
       await addDoc(collection(db, "posts"), {
         content: content,
         category: category,
@@ -203,11 +231,15 @@ export function MilestoneFeed() {
         cheers: 0,
         notesCount: 0,
         participants: 0,
-        imageUrl: imageUrl,
+        imageUrl: publicUrl,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error adding document: ", error);
-      // Optionally show a toast notification for the error
+      toast({
+        variant: 'destructive',
+        title: 'Error posting milestone',
+        description: error.message,
+      });
     } finally {
       setIsPosting(false);
     }
