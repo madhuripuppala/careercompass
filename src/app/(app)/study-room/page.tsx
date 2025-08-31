@@ -1,3 +1,5 @@
+'use client';
+
 import { studyGroups } from '@/lib/data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,8 +8,22 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export default function StudyRoomPage() {
+    const [roomTitle, setRoomTitle] = useState('');
+    const router = useRouter();
+
+    const handleCreateRoom = () => {
+        if (roomTitle.trim()) {
+            // simple slugify
+            const roomId = roomTitle.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+            router.push(`/study-room/${roomId}`);
+        }
+    }
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -28,7 +44,7 @@ export default function StudyRoomPage() {
                 <DialogHeader>
                     <DialogTitle>Create a New Study Room</DialogTitle>
                     <DialogDescription>
-                        Fill in the details below to create a new room for you and your friends.
+                        Give your room a title to get started. You can invite friends inside the room.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -36,29 +52,11 @@ export default function StudyRoomPage() {
                         <Label htmlFor="title" className="text-right">
                             Title
                         </Label>
-                        <Input id="title" placeholder="e.g., Leetcode Grinders" className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="topic" className="text-right">
-                            Topic
-                        </Label>
-                        <Input id="topic" placeholder="e.g., Data Structures" className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="capacity" className="text-right">
-                            Capacity
-                        </Label>
-                        <Input id="capacity" type="number" defaultValue="10" className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-start gap-4">
-                        <Label htmlFor="friends" className="text-right pt-2">
-                            Invite
-                        </Label>
-                        <Textarea id="friends" placeholder="friend@example.com, friend2@example.com" className="col-span-3" />
+                        <Input id="title" placeholder="e.g., Leetcode Grinders" className="col-span-3" value={roomTitle} onChange={(e) => setRoomTitle(e.target.value)} />
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button type="submit">Create Room</Button>
+                    <Button type="submit" onClick={handleCreateRoom}>Create Room</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -78,7 +76,9 @@ export default function StudyRoomPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button className="w-full">Join Group</Button>
+              <Link href={`/study-room/${group.id}`} className='w-full'>
+                <Button className="w-full">Join Group</Button>
+              </Link>
             </CardFooter>
           </Card>
         ))}
