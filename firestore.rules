@@ -1,0 +1,18 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Allow authenticated users to read and create posts.
+    match /posts/{postId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.author.uid == request.auth.uid;
+      // Allow users to update or delete their own posts.
+      allow update, delete: if request.auth != null && resource.data.author.uid == request.auth.uid;
+    }
+
+    // Allow authenticated users to read and create study rooms.
+    match /studyRooms/{roomId} {
+      allow read, create: if request.auth != null;
+    }
+  }
+}
