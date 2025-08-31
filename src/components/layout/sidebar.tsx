@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Users, Search, Map as MapIcon, Briefcase, Book, Calendar, Menu, GraduationCap } from 'lucide-react';
+import { Users, Search, Map as MapIcon, Briefcase, Book, Calendar, Menu, GraduationCap, Sparkles } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -18,7 +18,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 const menuItems = [
   { href: '/', label: 'Community', icon: Users },
   { href: '/quiz', label: 'Find Career', icon: Search },
-  { href: '/careers', label: 'Mentors', icon: GraduationCap },
+  { href: '/careers', label: 'Inspiration', icon: Sparkles },
   { href: '/roadmap', label: 'My Roadmap', icon: MapIcon },
   { href: '/simulation', label: 'Day in a Life', icon: Briefcase },
   { href: '/study-room', label: 'Study Room', icon: Book },
@@ -31,7 +31,7 @@ export function AppSidebar() {
 
   const isLinkActive = (href: string) => {
     if (href === '/') return pathname === '/';
-    // Special case for mentors to avoid matching /careers/[id]
+    // Special case for inspiration to avoid matching /careers/[id]
     if (href === '/careers') return pathname === '/careers';
     return pathname.startsWith(href);
   };

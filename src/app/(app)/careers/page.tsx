@@ -22,7 +22,7 @@ export default function CareersPage({ searchParams }: CareersPageProps) {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Suggested Mentors</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Inspiration</h1>
         <p className="mt-2 text-muted-foreground">
           Based on your quiz results, here are some inspirational people in fields that might interest you.
         </p>
