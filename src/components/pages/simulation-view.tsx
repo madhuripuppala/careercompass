@@ -97,7 +97,12 @@ export function SimulationView() {
       {simulationState && simulationState.choices.length > 0 && (
         <CardFooter className="flex flex-col items-stretch gap-3 sm:flex-row">
           {simulationState.choices.map((choice, index) => (
-            <Button key={index} variant="secondary" className="flex-1" onClick={() => handleChoice(choice)}>
+            <Button
+              key={index}
+              variant="secondary"
+              className="h-auto flex-1 whitespace-normal py-3"
+              onClick={() => handleChoice(choice)}
+            >
               {choice}
             </Button>
           ))}
