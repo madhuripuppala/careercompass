@@ -75,6 +75,7 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
             URL.revokeObjectURL(previewUrl);
         }
         setFile(selectedFile);
+        // Only create a preview URL for image files
         if (selectedFile.type.startsWith('image/')) {
             setPreviewUrl(URL.createObjectURL(selectedFile));
         } else {
