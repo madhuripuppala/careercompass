@@ -2,8 +2,14 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow authenticated users to read and write to the posts and studyRooms collections
-    match /{collection}/{document} {
+    // Allow authenticated users to read and create posts
+    match /posts/{postId} {
+      allow read, create: if request.auth != null;
+      // Add any update/delete logic here if needed in the future
+    }
+    
+    // Allow authenticated users to manage study rooms
+    match /studyRooms/{roomId} {
       allow read, write: if request.auth != null;
     }
   }
@@ -11,9 +17,9 @@ service cloud.firestore {
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow authenticated users to read and write to the images folder
-    match /images/{allPaths=**} {
-      allow read, write: if request.auth != null;
+    // Allow authenticated users to upload to the 'images' folder
+    match /images/{userId}/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
