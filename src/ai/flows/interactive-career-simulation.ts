@@ -21,7 +21,7 @@ export type InteractiveCareerSimulationInput = z.infer<typeof InteractiveCareerS
 
 const InteractiveCareerSimulationOutputSchema = z.object({
   scenario: z.string().describe('The current scenario in the career simulation.'),
-  choices: z.array(z.string()).describe('Possible choices for the user in this scenario.'),
+  choices: z.array(z.string()).describe('A list of 3-4 possible choices for the user in this scenario.'),
 });
 export type InteractiveCareerSimulationOutput = z.infer<typeof InteractiveCareerSimulationOutputSchema>;
 
@@ -38,14 +38,12 @@ const prompt = ai.definePrompt({
 The career being simulated is: {{{career}}}
 
 User profile: {{{userProfile}}}
-
+{{#if previousScenario}}
 Previous scenario: {{{previousScenario}}}
 User's choice in the previous scenario: {{{userChoice}}}
+{{/if}}
 
-Based on the above information, generate the next scenario and a list of possible choices for the user. The scenario should be engaging and realistic. The choices should be distinct and relevant to the scenario.  Structure your response in the following format:
-
-Scenario: [The generated scenario]
-Choices: [Choice 1, Choice 2, Choice 3]`,
+Based on the above information, generate the next scenario and a list of possible choices for the user. The scenario should be engaging and realistic. The choices should be distinct and relevant to the scenario.`,
 });
 
 const interactiveCareerSimulationFlow = ai.defineFlow(
@@ -56,18 +54,6 @@ const interactiveCareerSimulationFlow = ai.defineFlow(
   },
   async input => {
     const {output} = await prompt(input);
-
-    // Parse the output to extract the scenario and choices
-    const scenarioMatch = output?.text?.match(/Scenario: (.*)/);
-    const choicesMatch = output?.text?.match(/Choices: \[(.*)\]/);
-
-    const scenario = scenarioMatch ? scenarioMatch[1].trim() : 'No scenario generated.';
-    const choicesString = choicesMatch ? choicesMatch[1].trim() : '';
-    const choices = choicesString ? choicesString.split(',').map(choice => choice.trim()) : [];
-
-    return {
-      scenario: scenario,
-      choices: choices,
-    };
+    return output!;
   }
 );
