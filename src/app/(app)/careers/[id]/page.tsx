@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getCareerById, type Career } from '@/lib/data';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Map as MapIcon, Copy } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { CareerTimeline } from '@/components/pages/career-timeline';
 
 type CareerDetailsPageProps = {

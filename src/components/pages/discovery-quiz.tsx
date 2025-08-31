@@ -38,6 +38,12 @@ const questions = [
   },
 ];
 
+const careerMapping: Record<string, string> = {
+  tech: 'software-engineer',
+  design: 'ui-ux-designer',
+  analytics: 'data-scientist',
+};
+
 export function DiscoveryQuiz() {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -47,9 +53,9 @@ export function DiscoveryQuiz() {
     if (step < questions.length - 1) {
       setStep(step + 1);
     } else {
-      // In a real app, you'd have more complex logic to map answers to careers.
-      const interest = answers.interest || 'software-engineer';
-      router.push(`/careers?recommendation=${interest}`);
+      const interest = answers.interest;
+      const recommendedCareerId = careerMapping[interest] || 'software-engineer';
+      router.push(`/careers?recommendation=${recommendedCareerId}`);
     }
   };
 
