@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import { AuthProvider, useAuth } from '@/context/auth-context';
 
 const getTitle = (pathname: string): string => {
-    if (pathname === '/') return 'Community Feed';
+    if (pathname === '/') return 'Milestone Feed';
     if (pathname.startsWith('/quiz')) return 'Find Your Career';
     if (pathname.startsWith('/careers/')) return 'Career Timeline';
     if (pathname.startsWith('/careers')) return 'Inspiration';

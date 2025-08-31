@@ -1,45 +1,3 @@
-export type CommunityPost = {
-  id: string;
-  author: {
-    name: string;
-    avatar: string;
-  };
-  action: string;
-  timestamp: string;
-  type: 'milestone' | 'custom';
-};
-
-export const communityFeed: CommunityPost[] = [
-  {
-    id: '1',
-    author: { name: 'Aarav Sharma', avatar: '/avatars/aarav.png' },
-    action: 'Completed the milestone: "Build a Portfolio Website".',
-    timestamp: '2 hours ago',
-    type: 'milestone',
-  },
-  {
-    id: '2',
-    author: { name: 'Priya Patel', avatar: '/avatars/priya.png' },
-    action: 'Just landed my dream internship as a UX Designer! All the hard work paid off.',
-    timestamp: '5 hours ago',
-    type: 'custom',
-  },
-  {
-    id: '3',
-    author: { name: 'Rohan Gupta', avatar: '/avatars/rohan.png' },
-    action: 'Finished the "Day in a Life" simulation for a Product Manager.',
-    timestamp: '1 day ago',
-    type: 'milestone',
-  },
-  {
-    id: '4',
-    author: { name: 'Sneha Reddy', avatar: '/avatars/sneha.png' },
-    action: 'Feeling motivated after a great study session with my group!',
-    timestamp: '2 days ago',
-    type: 'custom',
-  },
-];
-
 export type Milestone = {
   id: string;
   title: string;
@@ -100,7 +58,7 @@ export const careers: Career[] = [
       { id: 'ux-1', title: 'Learn Design Principles', description: 'Study typography, color theory, and layout.', duration: '2 Months' },
       { id: 'ux-2', title: 'Master Design Tools', description: 'Become proficient in Figma, Sketch, or Adobe XD.', duration: '3 Months' },
       { id: 'ux-3', title: 'Understand User Research', description: 'Learn how to conduct interviews and create user personas.', duration: '2 Months' },
-      { id: 'ux-4', title: 'Create a UX Case Study', description: 'Document your design process for a sample project.', duration: '3 Months' },
+      { id: 'ux-4', title: 'Create a UX Case Study', description: 'Document your design process for a sample project.', duration: '3.5 Months' },
       { id: 'ux-5', title: 'Build a Design Portfolio', description: 'Showcase 3-5 of your best projects.', duration: '2 Months' },
       { id: 'ux-6', title: 'Network with Designers', description: 'Attend meetups and connect with professionals on LinkedIn.', duration: 'Ongoing' },
     ],

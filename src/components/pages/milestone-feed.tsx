@@ -1,0 +1,216 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send } from 'lucide-react';
+import { app } from '@/lib/firebase';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { formatDistanceToNow } from 'date-fns';
+import { useAuth } from '@/context/auth-context';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+
+const milestoneCategories = [
+  { value: 'career', label: 'Career' },
+  { value: 'education', label: 'Education' },
+  { value: 'fitness', label: 'Fitness' },
+  { value: 'personal-growth', label: 'Personal Growth' },
+  { value: 'challenge', label: 'Challenge' },
+];
+
+type Post = {
+  id: string;
+  author: {
+    name: string;
+    avatar: string | null;
+    uid: string;
+  };
+  content: string;
+  category: string;
+  timestamp: any;
+  cheers: number;
+  notesCount: number;
+  participants: number;
+};
+
+function PostInput({ onPost, isPosting }: { onPost: (content: string, category: string) => Promise<void>; isPosting: boolean }) {
+  const [content, setContent] = useState('');
+  const [category, setCategory] = useState('');
+  const { user } = useAuth();
+
+  const handlePost = async () => {
+    if (content.trim() && category) {
+      await onPost(content, category);
+      setContent('');
+      setCategory('');
+    }
+  };
+
+  return (
+    <Card className="overflow-hidden">
+      <CardContent className="p-4">
+        <div className="flex items-start gap-4">
+          <Avatar>
+            <AvatarImage src={user?.photoURL || undefined} />
+            <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <div className='flex-1'>
+            <Textarea
+              placeholder="Share a milestone, achievement, or challenge..."
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="border-none focus-visible:ring-0 shadow-none text-base"
+              disabled={isPosting}
+            />
+          </div>
+        </div>
+      </CardContent>
+      <CardFooter className="flex-col sm:flex-row flex items-center justify-between gap-2 bg-muted/50 p-3">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Select value={category} onValueChange={setCategory}>
+                <SelectTrigger className="w-full sm:w-[180px] bg-background">
+                    <SelectValue placeholder="Select a category" />
+                </SelectTrigger>
+                <SelectContent>
+                    {milestoneCategories.map(cat => (
+                        <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <Button variant="ghost" size="icon">
+                <Paperclip className="h-5 w-5" />
+            </Button>
+          </div>
+          <Button onClick={handlePost} disabled={isPosting || !content.trim() || !category} className="w-full sm:w-auto">
+            {isPosting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Post Milestone
+            <Send className="ml-2 h-4 w-4" />
+          </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
+export function MilestoneFeed() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [isPosting, setIsPosting] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    const db = getFirestore(app);
+    const q = query(collection(db, "posts"), orderBy("timestamp", "desc"));
+    
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const postsData: Post[] = [];
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        postsData.push({
+            id: doc.id,
+            author: data.author,
+            content: data.content || data.action, // For backwards compatibility
+            category: data.category || 'career', // Default category
+            timestamp: data.timestamp,
+            cheers: data.cheers || 0,
+            notesCount: data.notesCount || 0,
+            participants: data.participants || 0,
+        });
+      });
+      setPosts(postsData);
+      setIsLoading(false);
+    }, (error) => {
+        console.error("Error fetching posts: ", error);
+        setIsLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handlePost = async (content: string, category: string) => {
+    if (!user) return;
+    setIsPosting(true);
+    const db = getFirestore(app);
+    try {
+      await addDoc(collection(db, "posts"), {
+        content: content,
+        category: category,
+        author: {
+          name: user.displayName || user.email, 
+          avatar: user.photoURL,
+          uid: user.uid,
+        },
+        timestamp: serverTimestamp(),
+        cheers: 0,
+        notesCount: 0,
+        participants: 0,
+      });
+    } catch (error) {
+      console.error("Error adding document: ", error);
+      // Optionally show a toast notification for the error
+    } finally {
+      setIsPosting(false);
+    }
+  };
+  
+  const getCategoryLabel = (value: string) => {
+    return milestoneCategories.find(c => c.value === value)?.label || 'General';
+  }
+
+  return (
+    <div className="space-y-6">
+      <PostInput onPost={handlePost} isPosting={isPosting} />
+
+      <div className="space-y-4">
+        {isLoading ? (
+            <div className="flex justify-center items-center p-8">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        ) : posts.map((post) => (
+          <Card key={post.id} className="overflow-hidden">
+             <CardHeader className="p-4 flex-row items-center gap-3 space-y-0">
+                <Avatar>
+                  <AvatarImage src={post.author.avatar || undefined} alt={post.author.name} />
+                  <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                    <p className="font-semibold text-card-foreground">
+                      {post.author.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {post.timestamp ? formatDistanceToNow(post.timestamp.toDate(), { addSuffix: true }) : 'just now'}
+                    </p>
+                </div>
+                <Badge variant="outline">{getCategoryLabel(post.category)}</Badge>
+             </CardHeader>
+            <CardContent className="p-4 pt-0">
+              <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
+              {/* Placeholder for image */}
+              <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
+                  <Image src="https://picsum.photos/800/400" alt="Milestone image" width={800} height={400} className="rounded-md object-cover" />
+              </div>
+            </CardContent>
+            <CardFooter className="flex-col items-start gap-2 bg-muted/20 p-2">
+                <div className='flex items-center gap-2 text-sm text-muted-foreground'>
+                   {post.cheers > 0 && <span>🎉 {post.cheers} Cheers</span>}
+                   {post.cheers > 0 && post.notesCount > 0 && <span>&middot;</span>}
+                   {post.notesCount > 0 && <span>{post.notesCount} Notes</span>}
+                </div>
+                <Separator />
+                <div className="grid grid-cols-3 w-full gap-1">
+                    <Button variant="ghost" size="sm">🎉 Cheers</Button>
+                    <Button variant="ghost" size="sm">📝 Notes</Button>
+                    <Button variant="ghost" size="sm">🤝 Join Challenge</Button>
+                </div>
+            </CardFooter>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

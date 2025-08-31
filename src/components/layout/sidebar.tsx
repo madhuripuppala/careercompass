@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Users, Search, Map as MapIcon, Briefcase, Book, Calendar, Menu, GraduationCap, Sparkles, LogOut } from 'lucide-react';
+import { Users, Search, Map as MapIcon, Briefcase, Book, Calendar, Menu, GraduationCap, Sparkles, LogOut, Award } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -24,7 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 
 const menuItems = [
-  { href: '/', label: 'Community', icon: Users },
+  { href: '/', label: 'Milestones', icon: Award },
   { href: '/quiz', label: 'Find Career', icon: Search },
   { href: '/careers', label: 'Inspiration', icon: Sparkles },
   { href: '/roadmap', label: 'My Roadmap', icon: MapIcon },
@@ -58,7 +58,7 @@ export function AppSidebar() {
         <Link href="/" className="flex items-center gap-2.5">
           <Icons.logo className="h-7 w-7 text-primary" />
           <span className="text-lg font-semibold tracking-tight text-primary group-data-[collapsible=icon]:hidden">
-            Career Compass
+            Milestone
           </span>
         </Link>
         {isMobile && <SidebarTrigger><Menu /></SidebarTrigger>}
