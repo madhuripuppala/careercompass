@@ -1,6 +1,6 @@
 'use client';
 
-import { studyGroups } from '@/lib/data';
+import { studyGroups as initialStudyGroups } from '@/lib/data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Users, PlusCircle } from 'lucide-react';
@@ -11,14 +11,39 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+type StudyGroup = {
+    id: string;
+    title: string;
+    topic: string;
+    members: number;
+    capacity: number;
+};
+
 export default function StudyRoomPage() {
     const [roomTitle, setRoomTitle] = useState('');
+    const [roomTopic, setRoomTopic] = useState('');
+    const [studyGroups, setStudyGroups] = useState<StudyGroup[]>(initialStudyGroups);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
     const router = useRouter();
 
     const handleCreateRoom = () => {
         if (roomTitle.trim()) {
             // simple slugify
             const roomId = roomTitle.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+            
+            const newGroup: StudyGroup = {
+                id: roomId,
+                title: roomTitle,
+                topic: roomTopic || 'General',
+                members: 1,
+                capacity: 10,
+            };
+
+            setStudyGroups([newGroup, ...studyGroups]);
+            
+            setRoomTitle('');
+            setRoomTopic('');
+            setIsDialogOpen(false);
             router.push(`/study-room/${roomId}`);
         }
     }
@@ -32,7 +57,7 @@ export default function StudyRoomPage() {
             Connect with peers, collaborate on projects, and prepare for interviews together.
           </p>
         </div>
-        <Dialog>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
                 <Button size="lg">
                     <PlusCircle className="mr-2" />
@@ -43,7 +68,7 @@ export default function StudyRoomPage() {
                 <DialogHeader>
                     <DialogTitle>Create a New Study Room</DialogTitle>
                     <DialogDescription>
-                        Give your room a title to get started. You can invite friends inside the room.
+                        Give your room a title and topic to get started. You can invite friends inside the room.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -52,6 +77,12 @@ export default function StudyRoomPage() {
                             Title
                         </Label>
                         <Input id="title" placeholder="e.g., Leetcode Grinders" className="col-span-3" value={roomTitle} onChange={(e) => setRoomTitle(e.target.value)} />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="topic" className="text-right">
+                            Topic
+                        </Label>
+                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.target.value)} />
                     </div>
                 </div>
                 <DialogFooter>
