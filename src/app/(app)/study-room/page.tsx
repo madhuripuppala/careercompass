@@ -1,16 +1,60 @@
 import { studyGroups } from '@/lib/data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users } from 'lucide-react';
+import { Users, PlusCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export default function StudyRoomPage() {
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Study Room</h1>
-        <p className="mt-2 text-muted-foreground">
-          Connect with peers, collaborate on projects, and prepare for interviews together.
-        </p>
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Study Room</h1>
+          <p className="mt-2 text-muted-foreground">
+            Connect with peers, collaborate on projects, and prepare for interviews together.
+          </p>
+        </div>
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button size="lg">
+                    <PlusCircle className="mr-2" />
+                    Create Room
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Create a New Study Room</DialogTitle>
+                    <DialogDescription>
+                        Fill in the details below to create a new room for you and your friends.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="title" className="text-right">
+                            Title
+                        </Label>
+                        <Input id="title" placeholder="e.g., Leetcode Grinders" className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="topic" className="text-right">
+                            Topic
+                        </Label>
+                        <Input id="topic" placeholder="e.g., Data Structures" className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="capacity" className="text-right">
+                            Capacity
+                        </Label>
+                        <Input id="capacity" type="number" defaultValue="10" className="col-span-3" />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="submit">Create Room</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
