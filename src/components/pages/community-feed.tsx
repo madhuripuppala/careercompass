@@ -22,12 +22,12 @@ type Post = {
   type: 'milestone' | 'custom';
 };
 
-function PostInput({ onPost, isPosting }: { onPost: (content: string) => void; isPosting: boolean }) {
+function PostInput({ onPost, isPosting }: { onPost: (content: string) => Promise<void>; isPosting: boolean }) {
   const [content, setContent] = useState('');
 
-  const handlePost = () => {
+  const handlePost = async () => {
     if (content.trim()) {
-      onPost(content);
+      await onPost(content);
       setContent('');
     }
   };
@@ -45,7 +45,7 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string) => void; i
               placeholder="What's on your mind? Share an achievement..."
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handlePost()}
+              onKeyDown={(e) => e.key === 'Enter' && !isPosting && handlePost()}
               disabled={isPosting}
             />
           </div>
