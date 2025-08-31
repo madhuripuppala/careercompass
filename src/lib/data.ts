@@ -6,6 +6,7 @@ export type CommunityPost = {
   };
   action: string;
   timestamp: string;
+  type: 'milestone' | 'custom';
 };
 
 export const communityFeed: CommunityPost[] = [
@@ -14,24 +15,28 @@ export const communityFeed: CommunityPost[] = [
     author: { name: 'Aarav Sharma', avatar: '/avatars/aarav.png' },
     action: 'Completed the milestone: "Build a Portfolio Website".',
     timestamp: '2 hours ago',
+    type: 'milestone',
   },
   {
     id: '2',
     author: { name: 'Priya Patel', avatar: '/avatars/priya.png' },
-    action: 'Started the "Data Science" career path.',
+    action: 'Just landed my dream internship as a UX Designer! All the hard work paid off.',
     timestamp: '5 hours ago',
+    type: 'custom',
   },
   {
     id: '3',
     author: { name: 'Rohan Gupta', avatar: '/avatars/rohan.png' },
     action: 'Finished the "Day in a Life" simulation for a Product Manager.',
     timestamp: '1 day ago',
+    type: 'milestone',
   },
   {
     id: '4',
     author: { name: 'Sneha Reddy', avatar: '/avatars/sneha.png' },
-    action: 'Personalized the step: "Learn Advanced CSS".',
+    action: 'Feeling motivated after a great study session with my group!',
     timestamp: '2 days ago',
+    type: 'custom',
   },
 ];
 
