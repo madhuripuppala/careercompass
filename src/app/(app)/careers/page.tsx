@@ -13,29 +13,34 @@ type CareersPageProps = {
   };
 };
 
-export default function CareersPage({ searchParams = {} }: CareersPageProps) {
-  const recommendedId = searchParams.recommendation;
-  const recommendedCareer = careers.find(c => c.id.includes(recommendedId || ''));
-  const otherCareers = careers.filter(c => !c.id.includes(recommendedId || ''));
-
-  const displayedMentors = recommendedCareer ? [recommendedCareer, ...otherCareers.filter(c => c.id !== recommendedCareer.id)] : careers;
+export default function CareersPage({ searchParams }: CareersPageProps) {
+  const recommendedId = searchParams?.recommendation;
+  const recommendedCareer = recommendedId ? careers.find(c => c.id === recommendedId) : undefined;
+  
+  let displayedMentors = careers;
+  if (recommendedCareer) {
+    displayedMentors = [recommendedCareer, ...careers.filter(c => c.id !== recommendedId)];
+  }
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Inspiration</h1>
         <p className="mt-2 text-muted-foreground">
-          Based on your quiz results, here are some inspirational people in fields that might interest you.
+          {recommendedId 
+            ? "Based on your quiz results, here are some inspirational people in fields that might interest you."
+            : "Explore inspirational people in various fields."
+          }
         </p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {displayedMentors.map((mentor, index) => (
-          <Card key={mentor.id} className="flex flex-col overflow-hidden transition-transform hover:scale-105 hover:shadow-lg">
+        {displayedMentors.map((mentor) => (
+          <Card key={mentor.id} className="relative flex flex-col overflow-hidden transition-transform hover:scale-105 hover:shadow-lg">
+             {recommendedId === mentor.id && (
+               <Badge className="absolute top-4 right-4">Recommended</Badge>
+             )}
             <CardHeader className="p-6">
-               {index === 0 && recommendedId === mentor.id && (
-                 <Badge className="absolute top-4 right-4">Recommended</Badge>
-               )}
                <div className="flex items-center gap-4">
                  <Avatar className="h-20 w-20 border-2 border-primary">
                     <AvatarImage src={`https://i.pravatar.cc/128?u=${mentor.profile.name}`} />
