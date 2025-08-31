@@ -6,6 +6,7 @@ import { notFound, useParams } from 'next/navigation';
 export default function StudyRoomVideoPage() {
   const { id: roomId } = useParams();
   const jitsiContainerRef = useRef<HTMLDivElement>(null);
+  const jitsiApiRef = useRef<any>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -35,29 +36,43 @@ export default function StudyRoomVideoPage() {
       },
     };
 
-    const script = document.createElement('script');
-    script.src = `https://${domain}/external_api.js`;
-    script.async = true;
-    script.onload = () => {
-      if (window.JitsiMeetExternalAPI) {
-        new window.JitsiMeetExternalAPI(domain, options);
-      } else {
-        console.error('Jitsi API not loaded');
-        setLoading(false);
+    const loadJitsiScript = () => {
+      const script = document.createElement('script');
+      script.src = `https://${domain}/external_api.js`;
+      script.async = true;
+      script.onload = () => {
+        if (window.JitsiMeetExternalAPI && jitsiContainerRef.current) {
+          jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+        } else {
+          console.error('Jitsi API not loaded or container not found');
+          setLoading(false);
+        }
+      };
+      script.onerror = () => {
+          console.error('Failed to load Jitsi API script');
+          setLoading(false);
       }
-    };
-    script.onerror = () => {
-        console.error('Failed to load Jitsi API script');
-        setLoading(false);
+      document.body.appendChild(script);
+      return script;
     }
-    document.body.appendChild(script);
+    
+    let scriptElement: HTMLScriptElement | null = null;
+    if (!window.JitsiMeetExternalAPI) {
+        scriptElement = loadJitsiScript();
+    } else if (jitsiContainerRef.current) {
+        jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+    }
+
 
     return () => {
-      const jitsiNode = jitsiContainerRef.current;
-      if (jitsiNode) {
-          jitsiNode.innerHTML = '';
-      }
-      document.body.removeChild(script);
+        jitsiApiRef.current?.dispose();
+        jitsiApiRef.current = null;
+        if (jitsiContainerRef.current) {
+            jitsiContainerRef.current.innerHTML = '';
+        }
+        if (scriptElement && document.body.contains(scriptElement)) {
+            document.body.removeChild(scriptElement);
+        }
     };
   }, [roomId]);
   
