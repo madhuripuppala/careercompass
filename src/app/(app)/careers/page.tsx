@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { careers } from '@/lib/data';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
@@ -12,12 +13,12 @@ type CareersPageProps = {
   };
 };
 
-export default function CareersPage({ searchParams }: CareersPageProps) {
-  const recommendedId = searchParams?.recommendation;
+export default function CareersPage({ searchParams = {} }: CareersPageProps) {
+  const recommendedId = searchParams.recommendation;
   const recommendedCareer = careers.find(c => c.id.includes(recommendedId || ''));
   const otherCareers = careers.filter(c => !c.id.includes(recommendedId || ''));
 
-  const displayedMentors = recommendedCareer ? [recommendedCareer, ...otherCareers] : careers;
+  const displayedMentors = recommendedCareer ? [recommendedCareer, ...otherCareers.filter(c => c.id !== recommendedCareer.id)] : careers;
 
   return (
     <div className="space-y-8">
@@ -32,7 +33,7 @@ export default function CareersPage({ searchParams }: CareersPageProps) {
         {displayedMentors.map((mentor, index) => (
           <Card key={mentor.id} className="flex flex-col overflow-hidden transition-transform hover:scale-105 hover:shadow-lg">
             <CardHeader className="p-6">
-               {index === 0 && recommendedId && (
+               {index === 0 && recommendedId === mentor.id && (
                  <Badge className="absolute top-4 right-4">Recommended</Badge>
                )}
                <div className="flex items-center gap-4">
