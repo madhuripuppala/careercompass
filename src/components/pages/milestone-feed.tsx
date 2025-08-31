@@ -71,16 +71,15 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
     if (selectedFile) {
-        if (previewUrl) {
-            URL.revokeObjectURL(previewUrl);
-        }
-        setFile(selectedFile);
-        // Only create a preview URL for image files
-        if (selectedFile.type.startsWith('image/')) {
-            setPreviewUrl(URL.createObjectURL(selectedFile));
-        } else {
-            setPreviewUrl(null);
-        }
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+      setFile(selectedFile);
+      if (selectedFile.type.startsWith('image/')) {
+        setPreviewUrl(URL.createObjectURL(selectedFile));
+      } else {
+        setPreviewUrl(null);
+      }
     }
   };
 
@@ -194,7 +193,8 @@ export function MilestoneFeed() {
 
     try {
         if (file) {
-            const filePath = `images/${user.uid}/${Date.now()}-${file.name}`;
+            const fileType = file.type.startsWith('image/') ? 'images' : 'videos';
+            const filePath = `${fileType}/${user.uid}/${Date.now()}-${file.name}`;
             const storageRef = ref(storage, filePath);
             const uploadTask = uploadBytesResumable(storageRef, file);
 
