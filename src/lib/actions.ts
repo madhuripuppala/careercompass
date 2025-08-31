@@ -3,50 +3,14 @@
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { z } from 'zod';
-import { getStorage } from 'firebase-admin/storage';
-import { getFirebaseAdminApp } from './firebase-admin';
+import { getStorage, ref, getDownloadURL } from "firebase/storage";
+import { app } from './firebase';
+
 
 // --- Get Signed Upload URL Action ---
-
-const getSignedUrlSchema = z.object({
-  contentType: z.string(),
-  size: z.number(),
-  uid: z.string(),
-  fileName: z.string(),
-});
-
-export async function getSignedUploadUrlAction(
-  input: z.infer<typeof getSignedUrlSchema>
-): Promise<{ data: string | null; error: string | null }> {
-    const validatedFields = getSignedUrlSchema.safeParse(input);
-
-    if (!validatedFields.success) {
-        return { data: null, error: 'Invalid input.' };
-    }
-
-    const { contentType, uid, fileName } = validatedFields.data;
-
-    try {
-        getFirebaseAdminApp();
-        const bucket = getStorage().bucket();
-        const filePath = `images/${uid}/${Date.now()}-${fileName}`;
-        const file = bucket.file(filePath);
-        
-        const [url] = await file.getSignedUrl({
-            version: 'v4',
-            action: 'write',
-            expires: Date.now() + 15 * 60 * 1000, // 15 minutes
-            contentType,
-        });
-
-        return { data: url, error: null };
-
-    } catch (e: any) {
-        console.error('Error getting signed URL', e);
-        return { data: null, error: 'Failed to get upload URL. Please try again.' };
-    }
-}
-
+// This action has been removed as it's no longer the right approach.
+// We will call the firebase storage SDK directly from the component.
+// Kept the file for other server actions.
 
 // --- Personalized Action Plan Action ---
 

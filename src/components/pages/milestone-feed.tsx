@@ -11,13 +11,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send } from 'lucide-react';
 import { app, storage } from '@/lib/firebase';
 import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL, uploadBytesResumable } from "firebase/storage";
+import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { getSignedUploadUrlAction } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 
 
@@ -194,28 +193,20 @@ export function MilestoneFeed() {
 
     try {
         if (file) {
-            const { data: signedUrl, error: signedUrlError } = await getSignedUploadUrlAction({
-                contentType: file.type,
-                size: file.size,
-                uid: user.uid,
-                fileName: file.name
-            });
+            const filePath = `images/${user.uid}/${Date.now()}-${file.name}`;
+            const storageRef = ref(storage, filePath);
+            const uploadTask = uploadBytesResumable(storageRef, file);
 
-            if (signedUrlError || !signedUrl) {
-                throw new Error(signedUrlError || 'Could not get signed URL.');
-            }
-            
-            const uploadResponse = await fetch(signedUrl, {
-                method: 'PUT',
-                body: file,
-                headers: { 'Content-Type': file.type },
+            await new Promise((resolve, reject) => {
+                uploadTask.on('state_changed', 
+                    null, // We don't need to observe progress for this
+                    (error) => reject(error),
+                    async () => {
+                        publicUrl = await getDownloadURL(uploadTask.snapshot.ref);
+                        resolve(publicUrl);
+                    }
+                );
             });
-
-            if (!uploadResponse.ok) {
-                throw new Error('Upload failed.');
-            }
-            // The public URL is the signed URL without the query parameters
-            publicUrl = signedUrl.split('?')[0];
         }
 
       const db = getFirestore(app);
