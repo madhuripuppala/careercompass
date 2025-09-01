@@ -151,7 +151,7 @@ export async function fetchUdemyCourses(query: string): Promise<Course[]> {
   const response = await fetch(`${UDEMY_API_URL}?search=${query}&page_size=2`, {
     headers: {
       'Authorization': `Basic ${btoa(`${process.env.UDEMY_CLIENT_ID}:${process.env.UDEMY_CLIENT_SECRET}`)}`,
-      'Accept': 'application/json, text/plain, */*',
+      'Accept': 'application/json, text/plain, * / *',
     }
   });
   if (!response.ok) {
