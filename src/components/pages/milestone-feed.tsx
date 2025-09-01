@@ -180,11 +180,10 @@ function NotesSection({ postId }: { postId: string }) {
         return () => unsubscribe();
     }, [postId, toast]);
     
-    const getUsername = (user: any) => {
-        if (!user) return '';
-        if (user.displayName) return user.displayName;
-        if (user.name) return user.name;
-        return user.email?.split('@')[0] || 'User';
+    const getUsername = (author: any) => {
+        if (!author) return '';
+        if (author.name) return author.name;
+        return author.email?.split('@')[0] || 'User';
     }
 
     const handlePostNote = async () => {
@@ -455,7 +454,7 @@ export function MilestoneFeed() {
               <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
               {post.imageUrl && (
                 <div className="mt-4 rounded-lg border bg-muted" data-ai-hint="post image">
-                    <Image src={post.imageUrl} alt="Milestone image" width={800} height={400} className="rounded-md object-cover" />
+                    <Image src={post.imageUrl} alt="Milestone image" width={800} height={400} className="w-full h-auto max-h-[500px] object-cover rounded-md" />
                 </div>
               )}
             </CardContent>
