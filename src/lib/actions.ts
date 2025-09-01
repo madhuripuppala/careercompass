@@ -2,6 +2,7 @@
 
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
+import { recommendCareer, type RecommendCareerOutput } from '@/ai/flows/career-recommendation';
 import { z } from 'zod';
 import { getStorage, ref, getDownloadURL } from "firebase/storage";
 import { app } from './firebase';
@@ -84,3 +85,7 @@ export async function runSimulationStepAction(
     return { data: null, error: 'Failed to generate the next simulation step. Please try again later.' };
   }
 }
+
+// --- Career Recommendation Action ---
+// This is called directly from the client component, so we don't need a useActionState hook here.
+// The `recommendCareer` flow is exported and can be used as a server action.
