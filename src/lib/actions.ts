@@ -2,7 +2,6 @@
 
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
-import { recommendCourses, type RecommendCoursesOutput } from '@/ai/flows/course-recommendation';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
 
@@ -13,10 +12,7 @@ const personalizeMilestoneSchema = z.object({
 });
 
 type PersonalizeMilestoneState = {
-  data: {
-    actionPlan: GenerateActionPlanOutput;
-    courses: RecommendCoursesOutput;
-  } | null;
+  data: GenerateActionPlanOutput | null;
   error: string | null;
   milestone: string | null;
 };
@@ -39,27 +35,20 @@ export async function personalizeMilestoneAction(
   try {
     const milestone = validatedFields.data.milestone;
 
-    // Run both actions in parallel for better performance
-    const [actionPlanResult, coursesResult] = await Promise.all([
-      generateActionPlan({
+    const actionPlanResult = await generateActionPlan({
         milestone,
         userProfile,
-      }),
-      recommendCourses({ topic: milestone })
-    ]);
+    });
 
     return { 
-        data: {
-            actionPlan: actionPlanResult,
-            courses: coursesResult
-        }, 
+        data: actionPlanResult,
         error: null, 
         milestone: milestone 
     };
 
   } catch (e) {
     console.error(e);
-    return { data: null, error: 'Failed to generate action plan or fetch courses. Please try again.', milestone: validatedFields.data.milestone };
+    return { data: null, error: 'Failed to generate action plan. Please try again.', milestone: validatedFields.data.milestone };
   }
 }
 
