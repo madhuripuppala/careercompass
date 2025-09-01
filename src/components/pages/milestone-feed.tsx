@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send } from 'lucide-react';
 import { app, storage } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, getDoc } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
@@ -42,6 +42,7 @@ type Post = {
   notesCount: number;
   participants: number;
   imageUrl?: string;
+  cheeredBy?: string[];
 };
 
 function PostInput({ onPost, isPosting }: { onPost: (content: string, category: string, file: File | null) => Promise<void>; isPosting: boolean }) {
@@ -149,6 +150,7 @@ export function MilestoneFeed() {
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
+  const [cheeredPosts, setCheeredPosts] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     const db = getFirestore(app);
@@ -156,9 +158,11 @@ export function MilestoneFeed() {
     
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData: Post[] = [];
+      const newCheered = new Set<string>();
+
       querySnapshot.forEach((doc) => {
         const data = doc.data();
-        postsData.push({
+        const post = {
             id: doc.id,
             author: data.author,
             content: data.content || data.action, // For backwards compatibility
@@ -168,9 +172,15 @@ export function MilestoneFeed() {
             notesCount: data.notesCount || 0,
             participants: data.participants || 0,
             imageUrl: data.imageUrl,
-        });
+            cheeredBy: data.cheeredBy || [],
+        };
+        postsData.push(post);
+        if (user && post.cheeredBy.includes(user.uid)) {
+            newCheered.add(post.id);
+        }
       });
       setPosts(postsData);
+      setCheeredPosts(newCheered);
       setIsLoading(false);
     }, (error) => {
         console.error("Error fetching posts: ", error);
@@ -183,7 +193,7 @@ export function MilestoneFeed() {
     });
 
     return () => unsubscribe();
-  }, [toast]);
+  }, [toast, user]);
 
   const handlePost = async (content: string, category: string, file: File | null) => {
     if (!user) return;
@@ -224,6 +234,7 @@ export function MilestoneFeed() {
         notesCount: 0,
         participants: 0,
         imageUrl: publicUrl,
+        cheeredBy: [],
       });
     } catch (error: any) {
       console.error("Error adding document: ", error);
@@ -240,6 +251,49 @@ export function MilestoneFeed() {
   const getCategoryLabel = (value: string) => {
     return milestoneCategories.find(c => c.value === value)?.label || 'General';
   }
+
+  const handleCheer = async (postId: string) => {
+    if (!user) {
+        toast({ variant: 'destructive', title: 'You must be logged in to cheer.' });
+        return;
+    }
+    
+    const db = getFirestore(app);
+    const postRef = doc(db, 'posts', postId);
+    const isCheered = cheeredPosts.has(postId);
+
+    // Optimistically update the UI
+    setCheeredPosts(prev => {
+        const newSet = new Set(prev);
+        if (isCheered) {
+            newSet.delete(postId);
+        } else {
+            newSet.add(postId);
+        }
+        return newSet;
+    });
+
+    try {
+        await updateDoc(postRef, {
+            cheers: increment(isCheered ? -1 : 1),
+            cheeredBy: isCheered ? arrayRemove(user.uid) : arrayUnion(user.uid),
+        });
+    } catch (error: any) {
+        console.error("Error updating cheer: ", error);
+        // Revert optimistic update on error
+         setCheeredPosts(prev => {
+            const newSet = new Set(prev);
+            if (isCheered) { // It was cheered before the click, so add it back
+                newSet.add(postId);
+            } else { // It was not cheered, so remove it
+                newSet.delete(postId);
+            }
+            return newSet;
+        });
+        toast({ variant: 'destructive', title: 'Error cheering post', description: error.message });
+    }
+  };
+
 
   return (
     <div className="space-y-6">
@@ -283,7 +337,7 @@ export function MilestoneFeed() {
                 </div>
                 <Separator />
                 <div className="grid grid-cols-3 w-full gap-1">
-                    <Button variant="ghost" size="sm">🎉 Cheers</Button>
+                    <Button variant={cheeredPosts.has(post.id) ? "secondary" : "ghost"} size="sm" onClick={() => handleCheer(post.id)}>🎉 Cheers</Button>
                     <Button variant="ghost" size="sm">📝 Notes</Button>
                     <Button variant="ghost" size="sm">🤝 Join Challenge</Button>
                 </div>
