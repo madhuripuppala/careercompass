@@ -85,7 +85,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarSeparator />
          <div className="flex items-center justify-between p-2 group-data-[collapsible=icon]:justify-center">
-            <div className="flex items-center gap-2 overflow-hidden">
+            <Link href="/profile" className="flex items-center gap-2 overflow-hidden">
                  <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || undefined} />
                     <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
@@ -94,7 +94,7 @@ export function AppSidebar() {
                     <span className="font-semibold">{user?.displayName || user?.email}</span>
                     <span className="text-xs text-muted-foreground">Student</span>
                 </div>
-            </div>
+            </Link>
              <SidebarMenuButton 
                 onClick={handleLogout} 
                 className="h-8 w-8 group-data-[collapsible=icon]:hidden"
