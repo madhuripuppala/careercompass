@@ -6,12 +6,12 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, PlusCircle } from 'lucide-react';
+import { Users, PlusCircle, Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment } from "firebase/firestore";
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment, runTransaction } from "firebase/firestore";
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
@@ -31,6 +31,8 @@ export default function StudyRoomPage() {
     const [memberLimit, setMemberLimit] = useState([10]);
     const [studyGroups, setStudyGroups] = useState<StudyGroup[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isCreating, setIsCreating] = useState(false);
+    const [joiningRoomId, setJoiningRoomId] = useState<string | null>(null);
     const router = useRouter();
     const { user } = useAuth();
     const { toast } = useToast();
@@ -47,7 +49,7 @@ export default function StudyRoomPage() {
             id: doc.id,
             title: data.title,
             topic: data.topic,
-            members: data.members || 1, // Default to 1 member (creator)
+            members: data.members || 1, 
             capacity: data.capacity || 10,
             createdBy: data.createdBy,
           });
@@ -71,6 +73,7 @@ export default function StudyRoomPage() {
             return;
         }
         if (roomTitle.trim()) {
+            setIsCreating(true);
             const db = getFirestore(app);
             
             try {
@@ -78,17 +81,16 @@ export default function StudyRoomPage() {
                   title: roomTitle,
                   topic: roomTopic || 'General',
                   capacity: memberLimit[0],
-                  members: 1, // Start with the creator
+                  members: 1, 
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
                   creatorName: user.displayName || user.email,
                 });
                 
-                // Also update user stats
                 const userRef = doc(db, 'users', user.uid);
                 await updateDoc(userRef, {
                     'stats.studySessionsJoined': increment(1)
-                });
+                }, { merge: true });
 
                 setRoomTitle('');
                 setRoomTopic('');
@@ -102,7 +104,49 @@ export default function StudyRoomPage() {
                     title: 'Failed to create room.',
                     description: (error as Error).message
                 })
+            } finally {
+                setIsCreating(false);
             }
+        }
+    }
+    
+    const handleJoinRoom = async (groupId: string) => {
+        if (!user) {
+            toast({ variant: 'destructive', title: 'You must be logged in to join a room.' });
+            return;
+        }
+        setJoiningRoomId(groupId);
+        const db = getFirestore(app);
+        const roomRef = doc(db, 'studyRooms', groupId);
+        const userRef = doc(db, 'users', user.uid);
+
+        try {
+            await runTransaction(db, async (transaction) => {
+                const roomSnap = await transaction.get(roomRef);
+                if (!roomSnap.exists()) {
+                    throw new Error("Room does not exist!");
+                }
+
+                const roomData = roomSnap.data();
+                if (roomData.members >= roomData.capacity) {
+                    throw new Error("This room is already full.");
+                }
+
+                transaction.update(roomRef, { members: increment(1) });
+                transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
+            });
+            
+            router.push(`/study-room/${groupId}`);
+
+        } catch (error: any) {
+            console.error("Error joining room:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Failed to join room.',
+                description: error.message
+            });
+        } finally {
+            setJoiningRoomId(null);
         }
     }
 
@@ -134,13 +178,13 @@ export default function StudyRoomPage() {
                         <Label htmlFor="title" className="text-right">
                             Title
                         </Label>
-                        <Input id="title" placeholder="e.g., Leetcode Grinders" className="col-span-3" value={roomTitle} onChange={(e) => setRoomTitle(e.target.value)} />
+                        <Input id="title" placeholder="e.g., Leetcode Grinders" className="col-span-3" value={roomTitle} onChange={(e) => setRoomTitle(e.target.value)} disabled={isCreating} />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="topic" className="text-right">
                             Topic
                         </Label>
-                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.target.value)} />
+                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.target.value)} disabled={isCreating} />
                     </div>
                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="limit" className="text-right">
@@ -155,13 +199,17 @@ export default function StudyRoomPage() {
                                 value={memberLimit}
                                 onValueChange={setMemberLimit}
                                 className="flex-1"
+                                disabled={isCreating}
                             />
                             <span className="text-sm font-medium text-muted-foreground">{memberLimit[0]} members</span>
                         </div>
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button type="submit" onClick={handleCreateRoom}>Create Room</Button>
+                    <Button type="submit" onClick={handleCreateRoom} disabled={isCreating}>
+                        {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Create Room
+                    </Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -181,9 +229,9 @@ export default function StudyRoomPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Link href={`/study-room/${group.id}`} className='w-full'>
-                <Button className="w-full" disabled={group.members >= group.capacity}>Join Group</Button>
-              </Link>
+                <Button className="w-full" onClick={() => handleJoinRoom(group.id)} disabled={group.members >= group.capacity || !!joiningRoomId}>
+                    {joiningRoomId === group.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Join Group'}
+                </Button>
             </CardFooter>
           </Card>
         ))}

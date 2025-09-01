@@ -48,16 +48,15 @@ export function SimulationView() {
       } else if (data) {
         setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
         
-        // Increment simulation count
         const db = getFirestore(app);
         const userRef = doc(db, 'users', user.uid);
-        await updateDoc(userRef, { 'stats.simulationsCompleted': increment(1) });
+        await updateDoc(userRef, { 'stats.simulationsCompleted': increment(1) }, { merge: true });
       }
     });
   };
 
   const handleChoice = (choice: string) => {
-    if (!simulationState) return;
+    if (!simulationState || !user) return;
 
     const previousScenario = simulationState.scenario;
     setSimulationState(null); // Clear old state to show loading

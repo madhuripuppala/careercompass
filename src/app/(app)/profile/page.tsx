@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
 import { getAuth, signOut, updateProfile, type User } from 'firebase/auth';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, setDoc, DocumentData } from 'firebase/firestore';
+import { getFirestore, collection, query, where, onSnapshot, doc, setDoc, DocumentData, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -90,25 +90,40 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
-      const db = getFirestore(app);
-      const userDocRef = doc(db, 'users', user.uid);
-      const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            setUserProfile(data);
-            setDisplayName(data.displayName || user.displayName || '');
-            setAbout(data.about || '');
-        } else {
-            // If doc doesn't exist, we might be in a transient state
-            // or there was an error creating it.
-            setUserProfile({}); // Set to non-null to escape loading
-        }
-      }, (error) => {
-          console.error("Error fetching user profile:", error);
-          toast({ variant: 'destructive', title: 'Could not load profile.'});
-          setUserProfile({}); // Escape loading on error
-      });
-      return () => unsubscribe();
+        const db = getFirestore(app);
+        const userDocRef = doc(db, 'users', user.uid);
+        const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                setUserProfile(data);
+                setDisplayName(data.displayName || user.displayName || '');
+                setAbout(data.about || '');
+            } else {
+                // If doc doesn't exist, we might be in a transient state
+                // or there was an error creating it. Let's create it.
+                getDoc(userDocRef).then(docSnap => {
+                    if (!docSnap.exists()) {
+                        setDoc(userDocRef, {
+                            displayName: user.displayName || user.email?.split('@')[0],
+                            email: user.email,
+                            photoURL: user.photoURL,
+                            createdAt: new Date(),
+                            about: '',
+                            stats: {
+                                milestonesPosted: 0,
+                                simulationsCompleted: 0,
+                                studySessionsJoined: 0,
+                            }
+                        });
+                    }
+                })
+            }
+        }, (error) => {
+            console.error("Error fetching user profile:", error);
+            toast({ variant: 'destructive', title: 'Could not load profile.'});
+            setUserProfile({}); // Escape loading on error
+        });
+        return () => unsubscribe();
     }
   }, [user, toast]);
 
@@ -117,8 +132,6 @@ export default function ProfilePage() {
 
     setLoadingPosts(true);
     const db = getFirestore(app);
-    // Removed orderBy('timestamp', 'desc') to avoid needing a composite index.
-    // Sorting will be handled client-side.
     const q = query(
       collection(db, 'posts'),
       where('author.uid', '==', user.uid)
@@ -132,7 +145,6 @@ export default function ProfilePage() {
           userPosts.push({ id: doc.id, ...doc.data() } as Post);
         });
         
-        // Sort posts on the client-side
         userPosts.sort((a, b) => {
             const dateA = a.timestamp?.toDate() || new Date(0);
             const dateB = b.timestamp?.toDate() || new Date(0);
@@ -178,12 +190,10 @@ export default function ProfilePage() {
     const db = getFirestore(app);
     
     try {
-      // Update Auth profile
       await updateProfile(auth.currentUser, { displayName });
 
-      // Update Firestore profile
       const userDocRef = doc(db, 'users', user.uid);
-      await setDoc(userDocRef, { about, displayName }, { merge: true });
+      await setDoc(userDocRef, { displayName, about }, { merge: true });
 
       toast({
         title: 'Profile Updated',

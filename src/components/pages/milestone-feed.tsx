@@ -106,7 +106,7 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
         <div className="flex items-start gap-4">
           <Avatar>
             <AvatarImage src={user?.photoURL || undefined} />
-            <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+            <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className='flex-1'>
             <Textarea
@@ -181,9 +181,8 @@ function NotesSection({ postId }: { postId: string }) {
     }, [postId, toast]);
     
     const getUsername = (author: any) => {
-        if (!author) return 'User';
-        if (author.name) return author.name;
-        return author.email?.split('@')[0] || 'User';
+      if (!author) return 'User';
+      return author.name || author.email?.split('@')[0] || 'User';
     }
 
     const handlePostNote = async () => {
@@ -223,7 +222,7 @@ function NotesSection({ postId }: { postId: string }) {
                     <div key={note.id} className="flex items-start gap-3">
                         <Avatar className="h-8 w-8">
                             <AvatarImage src={note.author.avatar || undefined} />
-                            <AvatarFallback>{getUsername(note.author).charAt(0)}</AvatarFallback>
+                            <AvatarFallback>{getUsername(note.author).charAt(0).toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 rounded-lg bg-muted px-3 py-2">
                             <div className="flex items-center justify-between">
@@ -243,7 +242,7 @@ function NotesSection({ postId }: { postId: string }) {
             <div className="flex items-start gap-3">
                 <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || undefined} />
-                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-2">
                     <Textarea 
@@ -273,9 +272,8 @@ export function MilestoneFeed() {
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
 
   const getUsername = (author: any) => {
-    if (!author) return 'User';
-    if (author.name) return author.name;
-    return author.email?.split('@')[0] || 'User';
+      if (!author) return 'User';
+      return author.name || author.email?.split('@')[0] || 'User';
   };
 
   useEffect(() => {
@@ -291,8 +289,8 @@ export function MilestoneFeed() {
         const post = {
             id: doc.id,
             author: data.author,
-            content: data.content || data.action, // For backwards compatibility
-            category: data.category || 'career', // Default category
+            content: data.content || data.action, 
+            category: data.category || 'career', 
             timestamp: data.timestamp,
             cheers: data.cheers || 0,
             notesCount: data.notesCount || 0,
@@ -337,7 +335,7 @@ export function MilestoneFeed() {
 
             await new Promise((resolve, reject) => {
                 uploadTask.on('state_changed', 
-                    null, // We don't need to observe progress for this
+                    null, 
                     (error) => reject(error),
                     async () => {
                         publicUrl = await getDownloadURL(uploadTask.snapshot.ref);
@@ -349,7 +347,6 @@ export function MilestoneFeed() {
 
       const batch = writeBatch(db);
       
-      // 1. Add new post
       const postRef = doc(collection(db, "posts"));
       batch.set(postRef, {
         content: content,
@@ -367,7 +364,6 @@ export function MilestoneFeed() {
         cheeredBy: [],
       });
 
-      // 2. Update user stats
       const userRef = doc(db, "users", user.uid);
       batch.update(userRef, {
           "stats.milestonesPosted": increment(1)
@@ -401,7 +397,6 @@ export function MilestoneFeed() {
     const postRef = doc(db, 'posts', postId);
     const isCheered = cheeredPosts.has(postId);
 
-    // Optimistically update the UI
     setCheeredPosts(prev => {
         const newSet = new Set(prev);
         if (isCheered) {
@@ -422,12 +417,11 @@ export function MilestoneFeed() {
         });
     } catch (error: any) {
         console.error("Error updating cheer: ", error);
-        // Revert optimistic update on error
          setCheeredPosts(prev => {
             const newSet = new Set(prev);
-            if (isCheered) { // It was cheered before the click, so add it back
+            if (isCheered) { 
                 newSet.add(postId);
-            } else { // It was not cheered, so remove it
+            } else { 
                 newSet.delete(postId);
             }
             return newSet;
@@ -456,7 +450,7 @@ export function MilestoneFeed() {
              <CardHeader className="p-4 flex-row items-center gap-3 space-y-0">
                 <Avatar>
                   <AvatarImage src={post.author.avatar || undefined} alt={getUsername(post.author)} />
-                  <AvatarFallback>{getUsername(post.author).charAt(0)}</AvatarFallback>
+                  <AvatarFallback>{getUsername(post.author).charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                     <p className="font-semibold text-card-foreground">
@@ -509,5 +503,6 @@ export function MilestoneFeed() {
     </div>
   );
 }
+
 
 
