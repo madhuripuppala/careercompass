@@ -181,7 +181,7 @@ function NotesSection({ postId }: { postId: string }) {
     }, [postId, toast]);
     
     const getUsername = (author: any) => {
-        if (!author) return '';
+        if (!author) return 'User';
         if (author.name) return author.name;
         return author.email?.split('@')[0] || 'User';
     }
@@ -196,7 +196,7 @@ function NotesSection({ postId }: { postId: string }) {
             await addDoc(notesColRef, {
                 text: newNote,
                 author: {
-                    name: user.displayName || user.email?.split('@')[0],
+                    name: user.displayName || user.email?.split('@')[0] || 'User',
                     avatar: user.photoURL,
                     uid: user.uid,
                 },
@@ -223,7 +223,7 @@ function NotesSection({ postId }: { postId: string }) {
                     <div key={note.id} className="flex items-start gap-3">
                         <Avatar className="h-8 w-8">
                             <AvatarImage src={note.author.avatar || undefined} />
-                            <AvatarFallback>{note.author.name.charAt(0)}</AvatarFallback>
+                            <AvatarFallback>{getUsername(note.author).charAt(0)}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 rounded-lg bg-muted px-3 py-2">
                             <div className="flex items-center justify-between">
@@ -272,6 +272,11 @@ export function MilestoneFeed() {
   const [cheeredPosts, setCheeredPosts] = useState<Set<string>>(new Set());
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
 
+  const getUsername = (author: any) => {
+    if (!author) return 'User';
+    if (author.name) return author.name;
+    return author.email?.split('@')[0] || 'User';
+  };
 
   useEffect(() => {
     const db = getFirestore(app);
@@ -346,7 +351,7 @@ export function MilestoneFeed() {
         content: content,
         category: category,
         author: {
-          name: user.displayName || user.email?.split('@')[0],
+          name: user.displayName || user.email?.split('@')[0] || 'User',
           avatar: user.photoURL,
           uid: user.uid,
         },
@@ -437,12 +442,12 @@ export function MilestoneFeed() {
           <Card key={post.id} className="overflow-hidden">
              <CardHeader className="p-4 flex-row items-center gap-3 space-y-0">
                 <Avatar>
-                  <AvatarImage src={post.author.avatar || undefined} alt={post.author.name} />
-                  <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
+                  <AvatarImage src={post.author.avatar || undefined} alt={getUsername(post.author)} />
+                  <AvatarFallback>{getUsername(post.author).charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                     <p className="font-semibold text-card-foreground">
-                      {post.author.name}
+                      {getUsername(post.author)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {post.timestamp ? formatDistanceToNow(post.timestamp.toDate(), { addSuffix: true }) : 'just now'}
@@ -491,3 +496,4 @@ export function MilestoneFeed() {
     </div>
   );
 }
+
