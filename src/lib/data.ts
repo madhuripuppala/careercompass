@@ -124,7 +124,7 @@ export const careers: Career[] = [
     roadmap: [
       { id: 'mm-r-1', title: 'Understand Marketing Fundamentals', description: 'Learn the 4 Ps, SWOT analysis, and customer segmentation.', duration: '2 Months' },
       { id: 'mm-r-2', title: 'Master Digital Marketing Channels', description: 'Get hands-on with SEO, SEM, social media, and email marketing.', duration: '4 Months' },
-      { id: 'mm-r-3', title: 'Learn Analytics Tools', description: 'Become proficient with Google Analytics and other tools to measure campaign success.', duration: '2 Months' },
+      { id: 'mm-r-3', title: 'Learn Analytics Tools', description: 'Become proficient with Google Analytics and other tools to measure campaign success.', duration: '2-3 Months' },
       { id: 'mm-r-4', title: 'Run a Small Marketing Campaign', description: 'Create and manage a small, real-world campaign from start to finish.', duration: '3 Months' },
       { id: 'mm-r-5', title: 'Develop a Marketing Plan', description: 'Create a comprehensive marketing strategy for a fictional product or business.', duration: '2 Months' },
       { id: 'mm-r-6', title: 'Get a Marketing Certification', description: 'Earn a certification from Google or HubSpot to validate your skills.', duration: 'Ongoing' },
@@ -153,16 +153,10 @@ export const careers: Career[] = [
       { id: 'gd-r-2', title: 'Become an Adobe Creative Suite Pro', description: 'Gain expert-level skills in Photoshop, Illustrator, and InDesign.', duration: '4 Months' },
       { id: 'gd-r-3', title: 'Develop a Personal Brand', description: 'Create your own unique visual style and brand identity.', duration: '2 Months' },
       { id: 'gd-r-4', title: 'Build a Strong Portfolio', description: 'Curate 8-10 of your best and most diverse design projects.', duration: '3 Months' },
-      { id: 'gd-r-5', title: 'Learn about Client Work', description: 'Understand how to take feedback, manage deadlines, and communicate with clients.', duration: '2' },
+      { id: 'gd-r-5', title: 'Learn about Client Work', description: 'Understand how to take feedback, manage deadlines, and communicate with clients.', duration: '2 Months' },
       { id: 'gd-r-6', 'title': 'Do an Internship or Pro-Bono Work', description: 'Gain real-world experience by working with an agency or non-profit.', duration: 'Goal' },
     ],
   },
 ];
-
-export const meetups = [
-    { id: '1', title: 'Bangalore Frontend Meetup', date: 'Oct 26, 2024', location: 'Virtual', topic: 'State of React 2024' },
-    { id: '2', title: 'Pune UX Circle', date: 'Nov 5, 2024', location: 'InnovateHub, Pune', topic: 'Designing for Accessibility' },
-    { id: '3', title: 'Hyderabad Data Conf', date: 'Nov 12, 2024', location: 'Tech Park, Hyderabad', topic: 'Trends in Big Data' },
-]
 
 export const getCareerById = (id: string) => careers.find(c => c.id === id);
