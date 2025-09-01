@@ -15,7 +15,7 @@ const InteractiveCareerSimulationInputSchema = z.object({
   career: z.string().describe('The career to simulate (e.g., Software Engineer).'),
   userProfile: z.string().describe('Contextual info about the user (skills, interests).'),
   previousScenario: z.string().optional().describe('The previous scenario in the simulation.'),
-  userChoice: z.string().optional().describe('The user\'s choice in the previous scenario.'),
+  userChoice: z.string().optional().describe("The user's choice in the previous scenario."),
 });
 export type InteractiveCareerSimulationInput = z.infer<typeof InteractiveCareerSimulationInputSchema>;
 
@@ -38,12 +38,18 @@ const prompt = ai.definePrompt({
 The career being simulated is: {{{career}}}
 
 User profile: {{{userProfile}}}
+
 {{#if previousScenario}}
-Previous scenario: {{{previousScenario}}}
-User's choice in the previous scenario: {{{userChoice}}}
+Here is the context from the last turn:
+- Previous Scenario: "{{{previousScenario}}}"
+- User's Choice: "{{{userChoice}}}"
+
+Based on the user's choice, generate the next scenario and a new set of choices.
+{{else}}
+Generate the first scenario for the user's simulation.
 {{/if}}
 
-Based on the above information, generate the next scenario and a list of possible choices for the user. The scenario should be engaging and realistic. The choices should be distinct and relevant to the scenario.`,
+The scenario should be engaging and realistic. The choices should be distinct and relevant to the scenario.`,
 });
 
 const interactiveCareerSimulationFlow = ai.defineFlow(
