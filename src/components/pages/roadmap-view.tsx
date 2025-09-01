@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useActionState } from 'react';
@@ -6,7 +7,7 @@ import Link from 'next/link';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2, Wand2, Youtube, Book, Newspaper, Link as LinkIcon } from 'lucide-react';
+import { Check, Loader2, Wand2, Youtube, GraduationCap, FileText, Link as LinkIcon } from 'lucide-react';
 import { careers, getCareerById } from '@/lib/data';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -34,9 +35,11 @@ const getIconForResourceType = (type: string) => {
         case 'Video':
             return <Youtube className="h-5 w-5 text-red-500" />;
         case 'Course':
-            return <Book className="h-5 w-5 text-blue-500" />;
+            return <GraduationCap className="h-5 w-5 text-blue-500" />;
         case 'Article':
-            return <Newspaper className="h-5 w-5 text-green-500" />;
+            return <FileText className="h-5 w-5 text-green-500" />;
+        case 'Book':
+            return <GraduationCap className="h-5 w-5 text-purple-500" />;
         default:
             return <LinkIcon className="h-5 w-5 text-gray-500" />;
     }
@@ -105,7 +108,7 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                                                 alt={`Thumbnail for ${resource.title}`}
                                                 width={120}
                                                 height={68}
-                                                className="rounded-md object-cover w-[120px] h-[68px] bg-muted-foreground"
+                                                className="rounded-md object-cover w-[120px] h-[68px] bg-muted-foreground flex-shrink-0"
                                                 data-ai-hint="video thumbnail"
                                             />
                                         ) : (
