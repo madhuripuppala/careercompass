@@ -4,7 +4,7 @@
 import { AppSidebar } from '@/components/layout/sidebar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
-import { AuthProvider, useAuth } from '@/context/auth-context';
+import { AuthProvider } from '@/context/auth-context';
 
 const getTitle = (pathname: string): string => {
     if (pathname === '/') return 'Milestone Feed';
@@ -23,15 +23,6 @@ const getTitle = (pathname: string): string => {
 function AppWithLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const title = getTitle(pathname);
-  const { user, loading } = useAuth();
-
-  if (loading) {
-    return null; // Or a loading spinner, handled by AuthProvider
-  }
-
-  if (!user) {
-    return null; // Handled by AuthProvider redirect
-  }
 
   return (
     <SidebarProvider>
