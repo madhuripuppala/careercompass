@@ -36,7 +36,12 @@ export default function LoginPage() {
             email: user.email,
             photoURL: user.photoURL,
             createdAt: new Date(),
-            about: ''
+            about: '',
+            stats: {
+                milestonesPosted: 0,
+                simulationsCompleted: 0,
+                studySessionsJoined: 0,
+            }
         });
     }
     router.push('/');

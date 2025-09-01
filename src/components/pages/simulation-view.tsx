@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useTransition, useRef, useEffect } from 'react';
@@ -9,6 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { careers } from '@/lib/data';
 import { Loader2, Play, Volume2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/context/auth-context';
+import { getFirestore, doc, updateDoc, increment } from 'firebase/firestore';
+import { app } from '@/lib/firebase';
 
 type SimulationState = {
   scenario: string;
@@ -22,6 +26,8 @@ export function SimulationView() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const audioRef = useRef<HTMLAudioElement>(null);
+  const { user } = useAuth();
+
 
   useEffect(() => {
     if (simulationState?.audioDataUri && audioRef.current) {
@@ -32,7 +38,7 @@ export function SimulationView() {
 
 
   const handleStartSimulation = () => {
-    if (!selectedCareer) return;
+    if (!selectedCareer || !user) return;
 
     setSimulationState(null);
     startTransition(async () => {
@@ -41,6 +47,11 @@ export function SimulationView() {
         toast({ variant: 'destructive', title: 'Simulation Error', description: error });
       } else if (data) {
         setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
+        
+        // Increment simulation count
+        const db = getFirestore(app);
+        const userRef = doc(db, 'users', user.uid);
+        await updateDoc(userRef, { 'stats.simulationsCompleted': increment(1) });
       }
     });
   };

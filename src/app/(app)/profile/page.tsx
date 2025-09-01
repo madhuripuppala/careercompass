@@ -6,13 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
 import { getAuth, signOut, updateProfile } from 'firebase/auth';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, setDoc } from 'firebase/firestore';
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, setDoc, DocumentData } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, LogOut, Edit, Check, X } from 'lucide-react';
+import { Loader2, LogOut, Edit, Check, X, Award, Briefcase } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
@@ -26,6 +26,12 @@ type Post = {
   notesCount: number;
 };
 
+type UserStats = {
+    milestonesPosted?: number;
+    simulationsCompleted?: number;
+    studySessionsJoined?: number;
+}
+
 const milestoneCategoryLabels: { [key: string]: string } = {
   'career': 'Career',
   'education': 'Education',
@@ -35,6 +41,34 @@ const milestoneCategoryLabels: { [key: string]: string } = {
 };
 
 const getCategoryLabel = (value: string) => milestoneCategoryLabels[value] || 'General';
+
+function ProfileStats({ stats }: { stats: UserStats }) {
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>My Stats</CardTitle>
+                <CardDescription>A summary of your activity and achievements.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-muted">
+                    <Award className="h-8 w-8 text-primary mb-2" />
+                    <p className="text-2xl font-bold">{stats.milestonesPosted || 0}</p>
+                    <p className="text-sm text-muted-foreground">Milestones Shared</p>
+                </div>
+                <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-muted">
+                    <Briefcase className="h-8 w-8 text-primary mb-2" />
+                    <p className="text-2xl font-bold">{stats.simulationsCompleted || 0}</p>
+                    <p className="text-sm text-muted-foreground">Simulations Done</p>
+                </div>
+                 <div className="flex flex-col items-center justify-center p-4 rounded-lg bg-muted">
+                    <Users className="h-8 w-8 text-primary mb-2" />
+                    <p className="text-2xl font-bold">{stats.studySessionsJoined || 0}</p>
+                    <p className="text-sm text-muted-foreground">Study Groups</p>
+                </div>
+            </CardContent>
+        </Card>
+    )
+}
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -46,30 +80,34 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState('');
   const [about, setAbout] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [userProfile, setUserProfile] = useState<DocumentData | null>(null);
+
 
   const getUsername = () => {
     if (!user) return '';
-    if (user.displayName) return user.displayName;
-    return user.email?.split('@')[0] || 'User';
+    return displayName || user.email?.split('@')[0] || 'User';
   }
 
   useEffect(() => {
     if (user) {
-      setDisplayName(getUsername());
-      
       const db = getFirestore(app);
       const userDocRef = doc(db, 'users', user.uid);
-      getDoc(userDocRef).then(docSnap => {
+      const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
         if (docSnap.exists()) {
-            setAbout(docSnap.data().about || '');
+            const data = docSnap.data();
+            setUserProfile(data);
+            setDisplayName(data.displayName || '');
+            setAbout(data.about || '');
         }
       });
+      return () => unsubscribe();
     }
   }, [user]);
 
   useEffect(() => {
     if (!user) return;
 
+    setLoading(true);
     const db = getFirestore(app);
     // Removed orderBy('timestamp', 'desc') to avoid needing a composite index.
     // Sorting will be handled client-side.
@@ -118,14 +156,8 @@ export default function ProfilePage() {
   
   const handleEdit = () => {
     if (user) {
-        setDisplayName(getUsername());
-        const db = getFirestore(app);
-        const userDocRef = doc(db, 'users', user.uid);
-        getDoc(userDocRef).then(docSnap => {
-            if (docSnap.exists()) {
-                setAbout(docSnap.data().about || '');
-            }
-        });
+        setDisplayName(userProfile?.displayName || getUsername());
+        setAbout(userProfile?.about || '');
         setIsEditing(true);
     }
   }
@@ -161,8 +193,12 @@ export default function ProfilePage() {
   };
   
 
-  if (!user) {
-    return null; // Should be handled by AuthProvider, but as a safeguard
+  if (!user || !userProfile) {
+    return (
+        <div className="flex justify-center p-8">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+    )
   }
 
   return (
@@ -172,7 +208,7 @@ export default function ProfilePage() {
           <div className="flex flex-col items-center gap-4 sm:flex-row">
             <Avatar className="h-24 w-24 border-2 border-primary">
               <AvatarImage src={user.photoURL || undefined} />
-              <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{userProfile?.displayName?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex-1 text-center sm:text-left">
               {isEditing ? (
@@ -183,7 +219,7 @@ export default function ProfilePage() {
                   disabled={isSaving}
                 />
               ) : (
-                <CardTitle className="text-2xl">{getUsername()}</CardTitle>
+                <CardTitle className="text-2xl">{userProfile.displayName}</CardTitle>
               )}
               <CardDescription>{user.email}</CardDescription>
             </div>
@@ -220,11 +256,13 @@ export default function ProfilePage() {
                 />
             ) : (
                 <p className="mt-2 text-muted-foreground">
-                    {about || "You haven't written an about section yet."}
+                    {userProfile.about || "You haven't written an about section yet."}
                 </p>
             )}
         </CardContent>
       </Card>
+      
+      <ProfileStats stats={userProfile.stats || {}} />
 
       <div>
         <h2 className="text-2xl font-bold tracking-tight">My Milestones</h2>

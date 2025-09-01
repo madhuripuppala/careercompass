@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp } from "firebase/firestore";
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment } from "firebase/firestore";
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
@@ -83,6 +83,12 @@ export default function StudyRoomPage() {
                   createdBy: user.uid,
                   creatorName: user.displayName || user.email,
                 });
+                
+                // Also update user stats
+                const userRef = doc(db, 'users', user.uid);
+                await updateDoc(userRef, {
+                    'stats.studySessionsJoined': increment(1)
+                });
 
                 setRoomTitle('');
                 setRoomTopic('');
@@ -134,7 +140,7 @@ export default function StudyRoomPage() {
                         <Label htmlFor="topic" className="text-right">
                             Topic
                         </Label>
-                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.targe.value)} />
+                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.target.value)} />
                     </div>
                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="limit" className="text-right">

@@ -8,9 +8,9 @@ import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send } from 'lucide-react';
+import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send, Users } from 'lucide-react';
 import { app, storage } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, getDoc, collectionGroup } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, getDoc, collectionGroup, writeBatch } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
@@ -326,6 +326,7 @@ export function MilestoneFeed() {
     setIsPosting(true);
     
     let publicUrl = '';
+    const db = getFirestore(app);
 
     try {
         if (file) {
@@ -346,8 +347,11 @@ export function MilestoneFeed() {
             });
         }
 
-      const db = getFirestore(app);
-      await addDoc(collection(db, "posts"), {
+      const batch = writeBatch(db);
+      
+      // 1. Add new post
+      const postRef = doc(collection(db, "posts"));
+      batch.set(postRef, {
         content: content,
         category: category,
         author: {
@@ -362,6 +366,15 @@ export function MilestoneFeed() {
         imageUrl: publicUrl,
         cheeredBy: [],
       });
+
+      // 2. Update user stats
+      const userRef = doc(db, "users", user.uid);
+      batch.update(userRef, {
+          "stats.milestonesPosted": increment(1)
+      });
+      
+      await batch.commit();
+
     } catch (error: any) {
       console.error("Error adding document: ", error);
       toast({
@@ -496,4 +509,5 @@ export function MilestoneFeed() {
     </div>
   );
 }
+
 
