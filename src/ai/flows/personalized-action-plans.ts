@@ -32,7 +32,7 @@ const GenerateActionPlanOutputSchema = z.object({
     .describe('A list of actionable sub-tasks tailored to the user.'),
   learningResources: z
     .array(LearningResourceSchema)
-    .describe('A list of 2-3 recommended learning resources (videos, articles, courses) to help the user achieve the milestone.'),
+    .describe('A list of exactly 5 recommended learning resources (2 videos, 1 article, 1 book, 1 course) to help the user achieve the milestone.'),
 });
 export type GenerateActionPlanOutput = z.infer<typeof GenerateActionPlanOutputSchema>;
 
@@ -48,12 +48,18 @@ const prompt = ai.definePrompt({
 
   Based on the user's profile and the selected milestone, generate a list of specific, actionable sub-tasks that the user can follow to achieve the milestone.
 
-  Additionally, suggest 2-3 high-quality learning resources. Follow these guidelines strictly:
+  Additionally, suggest exactly 5 high-quality learning resources with the following composition:
+  - 2 YouTube Videos
+  - 1 Article or Blog Post
+  - 1 Book
+  - 1 Online Course
+
+  Follow these guidelines strictly for all resources:
   - **Recency:** Prioritize resources published within the last 2-3 years to ensure the content is up-to-date.
   - **Reputation:** Suggest content from reputable sources, well-known creators, or official documentation.
   - **Popularity:** For YouTube videos, prefer content that is popular (has significant views and positive engagement) as this indicates it is helpful and available.
   - **URL Verification:** You must only provide valid, publicly accessible URLs for both the resource and its thumbnail.
-  - **Thumbnails:** For video resources, you must provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not provide a thumbnail if you cannot find a valid one. For other resource types, you can omit the thumbnail field.
+  - **Thumbnails:** For video resources, you MUST try to provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. If you cannot find a valid one, you can omit the field.
 
   User Profile: {{{userProfile}}}
   Milestone: {{{milestone}}}
