@@ -11,6 +11,7 @@ import { careers, getCareerById } from '@/lib/data';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import Image from 'next/image';
 
 const initialState = {
   data: null,
@@ -31,13 +32,13 @@ function SubmitButton() {
 const getIconForResourceType = (type: string) => {
     switch (type) {
         case 'Video':
-            return <Youtube className="h-5 w-5 text-red-500" />;
+            return <Youtube className="h-4 w-4 text-red-500" />;
         case 'Course':
-            return <Book className="h-5 w-5 text-blue-500" />;
+            return <Book className="h-4 w-4 text-blue-500" />;
         case 'Article':
-            return <Newspaper className="h-5 w-5 text-green-500" />;
+            return <Newspaper className="h-4 w-4 text-green-500" />;
         default:
-            return <LinkIcon className="h-5 w-5 text-gray-500" />;
+            return <LinkIcon className="h-4 w-4 text-gray-500" />;
     }
 }
 
@@ -95,17 +96,27 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                             <CardTitle className="text-lg">Recommended Learning</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {state.data.learningResources.map((resource, index) => (
-                                    <Link key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-3 rounded-md hover:bg-muted transition-colors">
-                                        <div className="flex-shrink-0">
-                                            {getIconForResourceType(resource.type)}
+                                    <Link key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="block border rounded-lg hover:bg-muted transition-colors overflow-hidden group">
+                                        {resource.thumbnailUrl && (
+                                            <div className="aspect-video overflow-hidden" data-ai-hint="video thumbnail">
+                                                <Image 
+                                                    src={resource.thumbnailUrl} 
+                                                    alt={`Thumbnail for ${resource.title}`}
+                                                    width={480}
+                                                    height={270}
+                                                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                                                />
+                                            </div>
+                                        )}
+                                        <div className="p-4">
+                                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                {getIconForResourceType(resource.type)}
+                                                <span>{resource.type}</span>
+                                            </div>
+                                            <p className="font-semibold mt-1">{resource.title}</p>
                                         </div>
-                                        <div className="flex-1">
-                                            <p className="font-semibold">{resource.title}</p>
-                                            <p className="text-sm text-muted-foreground">{resource.type}</p>
-                                        </div>
-                                         <LinkIcon className="h-4 w-4 text-muted-foreground" />
                                     </Link>
                                 ))}
                             </div>
