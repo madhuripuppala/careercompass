@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -9,11 +10,11 @@ import { Users, PlusCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { app } from '@/lib/firebase';
 import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp } from "firebase/firestore";
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
+import { Slider } from '@/components/ui/slider';
 
 type StudyGroup = {
     id: string;
@@ -22,13 +23,12 @@ type StudyGroup = {
     members: number;
     capacity: number;
     createdBy?: string;
-    invitedEmails?: string[];
 };
 
 export default function StudyRoomPage() {
     const [roomTitle, setRoomTitle] = useState('');
     const [roomTopic, setRoomTopic] = useState('');
-    const [invitedEmails, setInvitedEmails] = useState('');
+    const [memberLimit, setMemberLimit] = useState([10]);
     const [studyGroups, setStudyGroups] = useState<StudyGroup[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const router = useRouter();
@@ -47,9 +47,8 @@ export default function StudyRoomPage() {
             id: doc.id,
             title: data.title,
             topic: data.topic,
-            // Calculate members based on creator + invited people
-            members: (data.invitedEmails?.length || 0) + 1, 
-            capacity: 10, // Default capacity
+            members: data.members || 1, // Default to 1 member (creator)
+            capacity: data.capacity || 10,
             createdBy: data.createdBy,
           });
         });
@@ -73,13 +72,13 @@ export default function StudyRoomPage() {
         }
         if (roomTitle.trim()) {
             const db = getFirestore(app);
-            const emails = invitedEmails.split(',').map(email => email.trim()).filter(Boolean);
-
+            
             try {
                 const docRef = await addDoc(collection(db, "studyRooms"), {
                   title: roomTitle,
                   topic: roomTopic || 'General',
-                  invitedEmails: emails,
+                  capacity: memberLimit[0],
+                  members: 1, // Start with the creator
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
                   creatorName: user.displayName || user.email,
@@ -87,7 +86,7 @@ export default function StudyRoomPage() {
 
                 setRoomTitle('');
                 setRoomTopic('');
-                setInvitedEmails('');
+                setMemberLimit([10]);
                 setIsDialogOpen(false);
                 router.push(`/study-room/${docRef.id}`);
             } catch (error) {
@@ -121,7 +120,7 @@ export default function StudyRoomPage() {
                 <DialogHeader>
                     <DialogTitle>Create a New Study Room</DialogTitle>
                     <DialogDescription>
-                        Give your room a title, topic, and invite friends via email to get started.
+                        Give your room a title, topic, and set a member limit to get started.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -135,13 +134,24 @@ export default function StudyRoomPage() {
                         <Label htmlFor="topic" className="text-right">
                             Topic
                         </Label>
-                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.target.value)} />
+                        <Input id="topic" placeholder="e.g., Algorithms" className="col-span-3" value={roomTopic} onChange={(e) => setRoomTopic(e.targe.value)} />
                     </div>
-                     <div className="grid grid-cols-4 items-start gap-4">
-                        <Label htmlFor="emails" className="text-right pt-2">
-                            Invite
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="limit" className="text-right">
+                            Limit
                         </Label>
-                        <Textarea id="emails" placeholder="friend@example.com, buddy@example.com" className="col-span-3" value={invitedEmails} onChange={(e) => setInvitedEmails(e.target.value)} />
+                        <div className="col-span-3 flex items-center gap-4">
+                            <Slider 
+                                id="limit"
+                                min={2} 
+                                max={20} 
+                                step={1} 
+                                value={memberLimit}
+                                onValueChange={setMemberLimit}
+                                className="flex-1"
+                            />
+                            <span className="text-sm font-medium text-muted-foreground">{memberLimit[0]} members</span>
+                        </div>
                     </div>
                 </div>
                 <DialogFooter>
@@ -166,7 +176,7 @@ export default function StudyRoomPage() {
             </CardContent>
             <CardFooter>
               <Link href={`/study-room/${group.id}`} className='w-full'>
-                <Button className="w-full">Join Group</Button>
+                <Button className="w-full" disabled={group.members >= group.capacity}>Join Group</Button>
               </Link>
             </CardFooter>
           </Card>
