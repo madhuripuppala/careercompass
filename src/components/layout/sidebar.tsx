@@ -103,7 +103,7 @@ export function AppSidebar() {
             </Link>
              <SidebarMenuButton 
                 onClick={handleLogout} 
-                className="h-8 w-8 group-data-[collapsible=icon]:hidden"
+                className="h-8 w-8"
                 variant="ghost"
                 size="icon"
                 tooltip={{ children: 'Logout', hidden: state === 'expanded' }}
@@ -112,12 +112,6 @@ export function AppSidebar() {
              </SidebarMenuButton>
         </div>
         <SidebarMenu>
-            <SidebarMenuItem className="group-data-[collapsible=expanded]:hidden">
-                <SidebarMenuButton onClick={handleLogout} tooltip={{ children: 'Logout', hidden: state === 'expanded' }}>
-                    <LogOut className="h-5 w-5" />
-                    <span>Logout</span>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
             <SidebarMenuItem>
               <ThemeToggle />
             </SidebarMenuItem>
