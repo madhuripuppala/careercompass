@@ -10,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { searchYoutubeVideos } from '@/services/youtube';
 
 const GenerateActionPlanInputSchema = z.object({
   milestone: z.string().describe('The high-level milestone to personalize.'),
@@ -32,7 +33,7 @@ const GenerateActionPlanOutputSchema = z.object({
     .describe('A list of actionable sub-tasks tailored to the user.'),
   learningResources: z
     .array(LearningResourceSchema)
-    .describe('A list of exactly 5 recommended learning resources (2 videos, 1 article, 1 book, 1 course) to help the user achieve the milestone.'),
+    .describe('A list of recommended learning resources to help the user achieve the milestone. It should include videos, articles, books, and courses.'),
 });
 export type GenerateActionPlanOutput = z.infer<typeof GenerateActionPlanOutputSchema>;
 
@@ -40,50 +41,31 @@ export async function generateActionPlan(input: GenerateActionPlanInput): Promis
   return generateActionPlanFlow(input);
 }
 
+
 const prompt = ai.definePrompt({
   name: 'generateActionPlanPrompt',
-  input: {schema: GenerateActionPlanInputSchema},
-  output: {schema: GenerateActionPlanOutputSchema},
-  prompt: `You are a career advisor helping students break down large milestones into actionable steps. Your goal is to provide high-quality, current, and relevant information.
+  input: {schema: z.object({ milestone: z.string(), userProfile: z.string() })},
+  output: {schema: z.object({
+    actionPlan: z.array(z.string()),
+    bookSuggestion: z.object({ title: z.string(), author: z.string() }),
+    articleSuggestion: z.object({ title: z.string(), url: z.string().url() }),
+    courseSuggestion: z.object({ title: z.string(), url: z.string().url(), provider: z.string() }),
+    youtubeSearchQuery: z.string().describe('A concise, effective search query for finding relevant YouTube videos.'),
+  })},
+  prompt: `You are a career advisor helping students break down large milestones into actionable steps and finding them high-quality, current, and relevant learning resources.
 
   Based on the user's profile and the selected milestone, generate a list of specific, actionable sub-tasks that the user can follow to achieve the milestone.
 
-  Additionally, suggest exactly 5 high-quality learning resources with the following composition:
-  - 2 YouTube Videos
-  - 1 Article or Blog Post
-  - 1 Book
-  - 1 Online Course
+  Additionally, suggest ONE high-quality Book, ONE Article/Blog post, and ONE Online Course.
+  - For the book, provide the title and author.
+  - For the article, provide the title and a valid URL.
+  - For the course, provide the title, a valid URL, and the name of the platform (e.g., Coursera, Udemy).
 
-  Follow these guidelines strictly for all resources:
-  - **Recency:** Prioritize resources published within the last 2-3 years to ensure the content is up-to-date.
-  - **Reputation:** Suggest content from reputable sources, well-known creators, or official documentation.
-  - **Popularity:** For YouTube videos, prefer content that is popular (has significant views and positive engagement) as this indicates it is helpful and available.
-  - **URL Verification:** You must only provide valid, publicly accessible URLs for both the resource and its thumbnail.
-  - **Thumbnails:** For video resources, you MUST try to provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. If you cannot find a valid one, you can omit the field.
+  Finally, formulate a concise and effective YouTube search query that would be ideal for finding tutorial videos or helpful content related to this milestone.
 
   User Profile: {{{userProfile}}}
   Milestone: {{{milestone}}}
   `,
-  config: {
-    safetySettings: [
-      {
-        category: 'HARM_CATEGORY_HATE_SPEECH',
-        threshold: 'BLOCK_ONLY_HIGH',
-      },
-      {
-        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_HARASSMENT',
-        threshold: 'BLOCK_MEDIUM_AND_ABOVE',
-      },
-      {
-        category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        threshold: 'BLOCK_LOW_AND_ABOVE',
-      },
-    ],
-  },
 });
 
 const generateActionPlanFlow = ai.defineFlow(
@@ -92,8 +74,44 @@ const generateActionPlanFlow = ai.defineFlow(
     inputSchema: GenerateActionPlanInputSchema,
     outputSchema: GenerateActionPlanOutputSchema,
   },
-  async input => {
-    const {output} = await prompt(input);
-    return output!;
+  async (input) => {
+    const { output } = await prompt(input);
+    if (!output) {
+      throw new Error('Failed to get a response from the AI model.');
+    }
+
+    const videoSuggestions = await searchYoutubeVideos(output.youtubeSearchQuery);
+    
+    const learningResources: z.infer<typeof LearningResourceSchema>[] = [
+      {
+        title: `Book: ${output.bookSuggestion.title} by ${output.bookSuggestion.author}`,
+        type: 'Book',
+        url: `https://www.google.com/search?q=${encodeURIComponent(output.bookSuggestion.title + ' by ' + output.bookSuggestion.author)}`,
+      },
+      {
+        title: output.articleSuggestion.title,
+        type: 'Article',
+        url: output.articleSuggestion.url,
+      },
+      {
+        title: `${output.courseSuggestion.title} on ${output.courseSuggestion.provider}`,
+        type: 'Course',
+        url: output.courseSuggestion.url,
+      }
+    ];
+
+    if (videoSuggestions.length > 0) {
+      // Add up to 2 videos
+      const videosToAdd = videoSuggestions.slice(0, 2).map(video => ({
+        ...video,
+        type: 'Video' as const
+      }));
+      learningResources.push(...videosToAdd);
+    }
+
+    return {
+      actionPlan: output.actionPlan,
+      learningResources,
+    };
   }
 );

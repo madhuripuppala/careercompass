@@ -1,8 +1,5 @@
-import { getAuth } from 'firebase/auth';
 import type { SVGProps } from "react";
 import { app } from '@/lib/firebase';
-
-const auth = getAuth(app);
 
 export const Icons = {
   logo: (props: SVGProps<SVGSVGElement>) => (
