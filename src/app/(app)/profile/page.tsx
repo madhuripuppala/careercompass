@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -6,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
 import { getAuth, signOut, updateProfile } from 'firebase/auth';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
+import { getFirestore, collection, query, where, orderBy, onSnapshot, doc, getDoc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -15,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Loader2, LogOut, Edit, Check, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
+import { Textarea } from '@/components/ui/textarea';
 
 type Post = {
   id: string;
@@ -43,11 +43,20 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [displayName, setDisplayName] = useState('');
+  const [about, setAbout] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (user) {
       setDisplayName(user.displayName || user.email?.split('@')[0] || '');
+      
+      const db = getFirestore(app);
+      const userDocRef = doc(db, 'users', user.uid);
+      getDoc(userDocRef).then(docSnap => {
+        if (docSnap.exists()) {
+            setAbout(docSnap.data().about || '');
+        }
+      });
     }
   }, [user]);
 
@@ -95,11 +104,19 @@ export default function ProfilePage() {
     if (!user) return;
     setIsSaving(true);
     const auth = getAuth(app);
+    const db = getFirestore(app);
+    
     try {
+      // Update Auth profile
       await updateProfile(auth.currentUser!, { displayName });
+
+      // Update Firestore profile
+      const userDocRef = doc(db, 'users', user.uid);
+      await setDoc(userDocRef, { about, displayName, email: user.email }, { merge: true });
+
       toast({
         title: 'Profile Updated',
-        description: 'Your display name has been successfully updated.',
+        description: 'Your profile has been successfully updated.',
       });
       setIsEditing(false);
     } catch (error: any) {
@@ -166,6 +183,22 @@ export default function ProfilePage() {
             </div>
           </div>
         </CardHeader>
+        <CardContent>
+            <h3 className="font-semibold text-lg">About Me</h3>
+            {isEditing ? (
+                 <Textarea 
+                  value={about} 
+                  onChange={(e) => setAbout(e.target.value)} 
+                  placeholder="Tell us a little bit about yourself..."
+                  className="mt-2"
+                  disabled={isSaving}
+                />
+            ) : (
+                <p className="mt-2 text-muted-foreground">
+                    {about || "You haven't written an about section yet."}
+                </p>
+            )}
+        </CardContent>
       </Card>
 
       <div>

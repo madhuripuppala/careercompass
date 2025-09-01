@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getAuth, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { getAuth, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, UserCredential, updateProfile } from 'firebase/auth';
+import { getFirestore, doc, setDoc } from "firebase/firestore";
 import { app } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,13 +23,37 @@ export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
 
+  const handleNewUser = async (userCredential: UserCredential) => {
+    const user = userCredential.user;
+    const db = getFirestore(app);
+    const userDocRef = doc(db, 'users', user.uid);
+
+    const displayName = user.displayName || user.email?.split('@')[0] || 'New User';
+
+    // Update auth profile if needed
+    if (!user.displayName) {
+        await updateProfile(user, { displayName });
+    }
+
+    // Create user document in Firestore
+    await setDoc(userDocRef, {
+        displayName: displayName,
+        email: user.email,
+        photoURL: user.photoURL,
+        createdAt: new Date(),
+        about: ''
+    });
+
+    router.push('/');
+  };
+
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     const auth = getAuth(app);
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      await handleNewUser(userCredential);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -45,8 +70,8 @@ export default function SignupPage() {
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      router.push('/');
+      const userCredential = await signInWithPopup(auth, provider);
+      await handleNewUser(userCredential);
     } catch (error: any) {
       toast({
         variant: 'destructive',

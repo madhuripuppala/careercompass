@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, UserCredential } from 'firebase/auth';
+import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
 import { app } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,13 +23,32 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
+  const handleUserLogin = async (userCredential: UserCredential) => {
+    const user = userCredential.user;
+    const db = getFirestore(app);
+    const userDocRef = doc(db, 'users', user.uid);
+    
+    // Check if user doc exists, if not, create it
+    const docSnap = await getDoc(userDocRef);
+    if (!docSnap.exists()) {
+        await setDoc(userDocRef, {
+            displayName: user.displayName || user.email?.split('@')[0],
+            email: user.email,
+            photoURL: user.photoURL,
+            createdAt: new Date(),
+            about: ''
+        });
+    }
+    router.push('/');
+  }
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     const auth = getAuth(app);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      router.push('/');
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      await handleUserLogin(userCredential);
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -45,8 +65,8 @@ export default function LoginPage() {
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      router.push('/');
+      const userCredential = await signInWithPopup(auth, provider);
+      await handleUserLogin(userCredential);
     } catch (error: any) {
       toast({
         variant: 'destructive',
