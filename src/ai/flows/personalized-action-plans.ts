@@ -44,13 +44,16 @@ const prompt = ai.definePrompt({
   name: 'generateActionPlanPrompt',
   input: {schema: GenerateActionPlanInputSchema},
   output: {schema: GenerateActionPlanOutputSchema},
-  prompt: `You are a career advisor helping students break down large milestones into actionable steps.
+  prompt: `You are a career advisor helping students break down large milestones into actionable steps. Your goal is to provide high-quality, current, and relevant information.
 
   Based on the user's profile and the selected milestone, generate a list of specific, actionable sub-tasks that the user can follow to achieve the milestone.
 
-  Additionally, suggest 2-3 high-quality, relevant learning resources (like popular YouTube videos, seminal articles, or well-regarded online courses) that would help the user with this milestone. For each resource, provide a title, its type, and a valid URL. Only suggest popular resources with valid, publicly accessible URLs.
-
-  For video resources, please also provide a valid 'thumbnailUrl'. You must verify the thumbnail URL is correct. YouTube thumbnails often follow a standard format like 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. For other resource types, you can omit the thumbnail field.
+  Additionally, suggest 2-3 high-quality learning resources. Follow these guidelines strictly:
+  - **Recency:** Prioritize resources published within the last 2-3 years to ensure the content is up-to-date.
+  - **Reputation:** Suggest content from reputable sources, well-known creators, or official documentation.
+  - **Popularity:** For YouTube videos, prefer content that is popular (has significant views and positive engagement) as this indicates it is helpful and available.
+  - **URL Verification:** You must only provide valid, publicly accessible URLs for both the resource and its thumbnail.
+  - **Thumbnails:** For video resources, you must provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not provide a thumbnail if you cannot find a valid one. For other resource types, you can omit the thumbnail field.
 
   User Profile: {{{userProfile}}}
   Milestone: {{{milestone}}}
