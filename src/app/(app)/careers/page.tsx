@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Briefcase } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import Image from 'next/image';
 
 type CareersPageProps = {
   searchParams?: {
@@ -20,6 +21,14 @@ export default function CareersPage({ searchParams }: CareersPageProps) {
   let displayedMentors = careers;
   if (recommendedCareer) {
     displayedMentors = [recommendedCareer, ...careers.filter(c => c.id !== recommendedId)];
+  }
+
+  const getAvatarUrl = (mentorId: string) => {
+    return {
+      'software-engineer': 'https://picsum.photos/seed/software/128/128',
+      'ui-ux-designer': 'https://picsum.photos/seed/design/128/128',
+      'data-scientist': 'https://picsum.photos/seed/data/128/128',
+    }[mentorId] || `https://picsum.photos/seed/default/128/128`;
   }
 
   return (
@@ -43,7 +52,7 @@ export default function CareersPage({ searchParams }: CareersPageProps) {
             <CardHeader className="p-6">
                <div className="flex items-center gap-4">
                  <Avatar className="h-20 w-20 border-2 border-primary">
-                    <AvatarImage src={`https://i.pravatar.cc/128?u=${mentor.profile.name}`} />
+                    <AvatarImage src={getAvatarUrl(mentor.id)} data-ai-hint="professional portrait" />
                     <AvatarFallback>{mentor.profile.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div>

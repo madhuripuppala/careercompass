@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Copy } from 'lucide-react';
 import { CareerTimeline } from '@/components/pages/career-timeline';
+import Image from 'next/image';
 
 type CareerDetailsPageProps = {
   params: {
@@ -19,12 +20,19 @@ export default function CareerDetailsPage({ params }: CareerDetailsPageProps) {
     notFound();
   }
 
+  const avatarUrl =
+    {
+      'software-engineer': 'https://picsum.photos/seed/software/128/128',
+      'ui-ux-designer': 'https://picsum.photos/seed/design/128/128',
+      'data-scientist': 'https://picsum.photos/seed/data/128/128',
+    }[career.id] || `https://picsum.photos/seed/person/128/128`;
+
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <div className="rounded-lg border bg-card p-6 shadow-sm">
         <div className="flex flex-col items-start gap-6 sm:flex-row">
           <Avatar className="h-24 w-24 border-2 border-primary">
-            <AvatarImage src={`https://i.pravatar.cc/128?u=${career.profile.name}`} />
+            <AvatarImage src={avatarUrl} data-ai-hint="professional portrait" />
             <AvatarFallback>{career.profile.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div className="flex-1">
