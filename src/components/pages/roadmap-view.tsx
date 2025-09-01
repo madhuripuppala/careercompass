@@ -3,7 +3,6 @@
 
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
-import Link from 'next/link';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
@@ -101,7 +100,7 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                         <CardContent>
                             <div className="space-y-3">
                                 {state.data.learningResources.map((resource, index) => (
-                                    <Link key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-3 -mx-3 rounded-lg hover:bg-muted transition-colors">
+                                    <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-3 -mx-3 rounded-lg hover:bg-muted transition-colors">
                                         {resource.thumbnailUrl ? (
                                             <Image 
                                                 src={resource.thumbnailUrl} 
@@ -120,7 +119,7 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                                             <p className="font-semibold leading-tight">{resource.title}</p>
                                             <p className="text-sm text-muted-foreground">{resource.type}</p>
                                         </div>
-                                    </Link>
+                                    </a>
                                 ))}
                             </div>
                         </CardContent>
