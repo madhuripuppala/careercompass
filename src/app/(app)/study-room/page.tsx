@@ -1,18 +1,19 @@
 'use client';
 
-import { studyGroups as initialStudyGroups } from '@/lib/data';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Users, PlusCircle, Mail } from 'lucide-react';
+import { Users, PlusCircle } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
-import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { Textarea } from '@/components/ui/textarea';
 import { app } from '@/lib/firebase';
 import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp } from "firebase/firestore";
-import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/context/auth-context';
+import { useToast } from '@/hooks/use-toast';
 
 type StudyGroup = {
     id: string;
@@ -31,6 +32,8 @@ export default function StudyRoomPage() {
     const [studyGroups, setStudyGroups] = useState<StudyGroup[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const router = useRouter();
+    const { user } = useAuth();
+    const { toast } = useToast();
 
     useEffect(() => {
       const db = getFirestore(app);
@@ -44,18 +47,30 @@ export default function StudyRoomPage() {
             id: doc.id,
             title: data.title,
             topic: data.topic,
-            // You might want to store members count in the document or calculate it differently
-            members: (data.invitedEmails?.length || 0) + 1,
-            capacity: 10,
+            // Calculate members based on creator + invited people
+            members: (data.invitedEmails?.length || 0) + 1, 
+            capacity: 10, // Default capacity
+            createdBy: data.createdBy,
           });
         });
         setStudyGroups(groups);
+      }, (error) => {
+          console.error("Error fetching study rooms: ", error);
+          toast({
+              variant: 'destructive',
+              title: 'Failed to load study rooms.',
+              description: error.message
+          })
       });
 
       return () => unsubscribe();
-    }, []);
+    }, [toast]);
 
     const handleCreateRoom = async () => {
+        if (!user) {
+            toast({ variant: 'destructive', title: 'You must be logged in to create a room.'});
+            return;
+        }
         if (roomTitle.trim()) {
             const db = getFirestore(app);
             const emails = invitedEmails.split(',').map(email => email.trim()).filter(Boolean);
@@ -66,8 +81,8 @@ export default function StudyRoomPage() {
                   topic: roomTopic || 'General',
                   invitedEmails: emails,
                   createdAt: serverTimestamp(),
-                  // In a real app, you'd get the current user's ID
-                  createdBy: 'user_placeholder', 
+                  createdBy: user.uid,
+                  creatorName: user.displayName || user.email,
                 });
 
                 setRoomTitle('');
@@ -77,7 +92,11 @@ export default function StudyRoomPage() {
                 router.push(`/study-room/${docRef.id}`);
             } catch (error) {
                 console.error("Error adding document: ", error);
-                // Optionally, show an error toast to the user
+                toast({
+                    variant: 'destructive',
+                    title: 'Failed to create room.',
+                    description: (error as Error).message
+                })
             }
         }
     }
@@ -94,7 +113,7 @@ export default function StudyRoomPage() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
                 <Button size="lg">
-                    <PlusCircle className="mr-2" />
+                    <PlusCircle className="mr-2 h-4 w-4" />
                     Create Room
                 </Button>
             </DialogTrigger>

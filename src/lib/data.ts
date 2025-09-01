@@ -153,7 +153,7 @@ export const careers: Career[] = [
       { id: 'gd-r-2', title: 'Become an Adobe Creative Suite Pro', description: 'Gain expert-level skills in Photoshop, Illustrator, and InDesign.', duration: '4 Months' },
       { id: 'gd-r-3', title: 'Develop a Personal Brand', description: 'Create your own unique visual style and brand identity.', duration: '2 Months' },
       { id: 'gd-r-4', title: 'Build a Strong Portfolio', description: 'Curate 8-10 of your best and most diverse design projects.', duration: '3 Months' },
-      { id: 'gd-r-5', title: 'Learn about Client Work', description: 'Understand how to take feedback, manage deadlines, and communicate with clients.', duration: '2 Months' },
+      { id: 'gd-r-5', title: 'Learn about Client Work', description: 'Understand how to take feedback, manage deadlines, and communicate with clients.', duration: '2' },
       { id: 'gd-r-6', 'title': 'Do an Internship or Pro-Bono Work', description: 'Gain real-world experience by working with an agency or non-profit.', duration: 'Goal' },
     ],
   },
