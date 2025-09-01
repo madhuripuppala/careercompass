@@ -48,11 +48,14 @@ const prompt = ai.definePrompt({
 
   Based on the user's profile and the selected milestone, generate a list of specific, actionable sub-tasks that the user can follow to achieve the milestone.
 
-  Additionally, suggest 2-3 high-quality, relevant learning resources (like popular YouTube videos, seminal articles, or well-regarded online courses) that would help the user with this milestone. For each resource, provide a title, its type, and a valid URL. For video resources, please also provide a valid 'thumbnailUrl'. You can often find standard thumbnail URLs for platforms like YouTube (e.g., 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'). For other resource types, you can omit the thumbnail field.
+  Additionally, suggest 2-3 high-quality, relevant learning resources (like popular YouTube videos, seminal articles, or well-regarded online courses) that would help the user with this milestone. For each resource, provide a title, its type, and a valid URL. Only suggest popular resources with valid, publicly accessible URLs.
+
+  For video resources, please also provide a valid 'thumbnailUrl'. You must verify the thumbnail URL is correct. YouTube thumbnails often follow a standard format like 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. For other resource types, you can omit the thumbnail field.
 
   User Profile: {{{userProfile}}}
   Milestone: {{{milestone}}}
-  `,config: {
+  `,
+  config: {
     safetySettings: [
       {
         category: 'HARM_CATEGORY_HATE_SPEECH',
