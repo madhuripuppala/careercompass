@@ -2,12 +2,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { notFound, useParams } from 'next/navigation';
+import { notFound, useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
 
 export default function StudyRoomVideoPage() {
   const { id: roomId } = useParams();
   const { user } = useAuth();
+  const router = useRouter();
   const jitsiContainerRef = useRef<HTMLDivElement>(null);
   const jitsiApiRef = useRef<any>(null);
   const [loading, setLoading] = useState(true);
@@ -50,12 +51,14 @@ export default function StudyRoomVideoPage() {
       },
     };
 
+    const handleConferenceLeft = () => {
+      router.push('/study-room');
+    };
+
     const initializeJitsi = () => {
       if (window.JitsiMeetExternalAPI && jitsiContainerRef.current && !jitsiApiRef.current) {
         jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
-        jitsiApiRef.current.addEventListener('videoConferenceLeft', () => {
-            // Optional: handle user leaving
-        });
+        jitsiApiRef.current.addEventListener('videoConferenceLeft', handleConferenceLeft);
       } else {
         setLoading(false);
       }
@@ -74,6 +77,7 @@ export default function StudyRoomVideoPage() {
 
     return () => {
         if (jitsiApiRef.current) {
+            jitsiApiRef.current.removeEventListener('videoConferenceLeft', handleConferenceLeft);
             jitsiApiRef.current.dispose();
             jitsiApiRef.current = null;
         }
@@ -81,7 +85,7 @@ export default function StudyRoomVideoPage() {
             jitsiContainerRef.current.innerHTML = '';
         }
     };
-  }, [roomId, user]);
+  }, [roomId, user, router]);
   
   if (typeof roomId !== 'string') {
     return notFound();
