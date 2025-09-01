@@ -2,17 +2,9 @@
 
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
-import { recommendCareer, type RecommendCareerOutput } from '@/ai/flows/career-recommendation';
+import { recommendCourses, type RecommendCoursesOutput } from '@/ai/flows/course-recommendation';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
-import { getStorage, ref, getDownloadURL } from "firebase/storage";
-import { app } from './firebase';
-
-
-// --- Get Signed Upload URL Action ---
-// This action has been removed as it's no longer the right approach.
-// We will call the firebase storage SDK directly from the component.
-// Kept the file for other server actions.
 
 // --- Personalized Action Plan Action ---
 
@@ -21,7 +13,10 @@ const personalizeMilestoneSchema = z.object({
 });
 
 type PersonalizeMilestoneState = {
-  data: GenerateActionPlanOutput | null;
+  data: {
+    actionPlan: GenerateActionPlanOutput;
+    courses: RecommendCoursesOutput;
+  } | null;
   error: string | null;
   milestone: string | null;
 };
@@ -42,14 +37,29 @@ export async function personalizeMilestoneAction(
     "A student interested in web development with basic knowledge of HTML, CSS, and JavaScript. Wants to become a full-stack developer.";
 
   try {
-    const result = await generateActionPlan({
-      milestone: validatedFields.data.milestone,
-      userProfile,
-    });
-    return { data: result, error: null, milestone: validatedFields.data.milestone };
+    const milestone = validatedFields.data.milestone;
+
+    // Run both actions in parallel for better performance
+    const [actionPlanResult, coursesResult] = await Promise.all([
+      generateActionPlan({
+        milestone,
+        userProfile,
+      }),
+      recommendCourses({ topic: milestone })
+    ]);
+
+    return { 
+        data: {
+            actionPlan: actionPlanResult,
+            courses: coursesResult
+        }, 
+        error: null, 
+        milestone: milestone 
+    };
+
   } catch (e) {
     console.error(e);
-    return { data: null, error: 'Failed to generate action plan. Please try again.', milestone: validatedFields.data.milestone };
+    return { data: null, error: 'Failed to generate action plan or fetch courses. Please try again.', milestone: validatedFields.data.milestone };
   }
 }
 
@@ -93,7 +103,3 @@ export async function runSimulationStepAction(
     return { data: null, error: 'Failed to generate the next simulation step. Please try again later.' };
   }
 }
-
-// --- Career Recommendation Action ---
-// This is called directly from the client component, so we don't need a useActionState hook here.
-// The `recommendCareer` flow is exported and can be used as a server action.
