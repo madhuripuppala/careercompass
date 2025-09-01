@@ -52,6 +52,12 @@ export function AppSidebar() {
     if (href === '/careers') return pathname === '/careers';
     return pathname.startsWith(href);
   };
+  
+  const getUsername = () => {
+    if (!user) return '';
+    if (user.displayName) return user.displayName;
+    return user.email?.split('@')[0] || 'User';
+  }
 
   return (
     <Sidebar>
@@ -91,7 +97,7 @@ export function AppSidebar() {
                     <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
-                    <span className="font-semibold">{user?.displayName || user?.email}</span>
+                    <span className="font-semibold">{getUsername()}</span>
                     <span className="text-xs text-muted-foreground">Student</span>
                 </div>
             </Link>

@@ -80,6 +80,12 @@ export default function ProfilePage() {
     await signOut(auth);
     router.push('/login');
   };
+  
+  const getUsername = () => {
+    if (!user) return '';
+    if (user.displayName) return user.displayName;
+    return user.email?.split('@')[0] || 'User';
+  }
 
   if (!user) {
     return null; // Should be handled by AuthProvider, but as a safeguard
@@ -94,7 +100,7 @@ export default function ProfilePage() {
             <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
           </Avatar>
           <div className="mt-4 flex-1 sm:ml-6 sm:mt-0">
-            <CardTitle className="text-2xl">{user.displayName || 'Student'}</CardTitle>
+            <CardTitle className="text-2xl">{getUsername()}</CardTitle>
             <CardDescription>{user.email}</CardDescription>
           </div>
           <Button variant="outline" onClick={handleLogout}>

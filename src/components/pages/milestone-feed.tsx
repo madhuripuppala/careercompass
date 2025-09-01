@@ -179,6 +179,13 @@ function NotesSection({ postId }: { postId: string }) {
 
         return () => unsubscribe();
     }, [postId, toast]);
+    
+    const getUsername = (user: any) => {
+        if (!user) return '';
+        if (user.displayName) return user.displayName;
+        if (user.name) return user.name;
+        return user.email?.split('@')[0] || 'User';
+    }
 
     const handlePostNote = async () => {
         if (!user || !newNote.trim()) return;
@@ -190,7 +197,7 @@ function NotesSection({ postId }: { postId: string }) {
             await addDoc(notesColRef, {
                 text: newNote,
                 author: {
-                    name: user.displayName || user.email,
+                    name: user.displayName || user.email?.split('@')[0],
                     avatar: user.photoURL,
                     uid: user.uid,
                 },
@@ -221,7 +228,7 @@ function NotesSection({ postId }: { postId: string }) {
                         </Avatar>
                         <div className="flex-1 rounded-lg bg-muted px-3 py-2">
                             <div className="flex items-center justify-between">
-                                <p className="text-sm font-semibold">{note.author.name}</p>
+                                <p className="text-sm font-semibold">{getUsername(note.author)}</p>
                                 <p className="text-xs text-muted-foreground">
                                     {note.timestamp ? formatDistanceToNow(note.timestamp.toDate(), { addSuffix: true }) : 'just now'}
                                 </p>
@@ -340,7 +347,7 @@ export function MilestoneFeed() {
         content: content,
         category: category,
         author: {
-          name: user.displayName || user.email,
+          name: user.displayName || user.email?.split('@')[0],
           avatar: user.photoURL,
           uid: user.uid,
         },
