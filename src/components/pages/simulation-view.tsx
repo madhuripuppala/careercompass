@@ -1,18 +1,19 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useRef, useEffect } from 'react';
 import { runSimulationStepAction } from '@/lib/actions';
 import type { InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { careers } from '@/lib/data';
-import { Loader2, Play } from 'lucide-react';
+import { Loader2, Play, Volume2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 type SimulationState = {
   scenario: string;
   choices: string[];
+  audioDataUri: string;
 };
 
 export function SimulationView() {
@@ -20,6 +21,15 @@ export function SimulationView() {
   const [simulationState, setSimulationState] = useState<SimulationState | null>(null);
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    if (simulationState?.audioDataUri && audioRef.current) {
+        audioRef.current.src = simulationState.audioDataUri;
+        audioRef.current.play().catch(e => console.error("Audio playback failed:", e));
+    }
+  }, [simulationState]);
+
 
   const handleStartSimulation = () => {
     if (!selectedCareer) return;
@@ -30,7 +40,7 @@ export function SimulationView() {
       if (error) {
         toast({ variant: 'destructive', title: 'Simulation Error', description: error });
       } else if (data) {
-        setSimulationState(data);
+        setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
       }
     });
   };
@@ -48,12 +58,16 @@ export function SimulationView() {
         });
         if (error) {
             toast({ variant: 'destructive', title: 'Simulation Error', description: error });
-            // Restore previous state on error
-            setSimulationState({ scenario: previousScenario, choices: [] });
+            // Restore previous state on error (without audio)
+            setSimulationState({ scenario: previousScenario, choices: [], audioDataUri: '' });
         } else if (data) {
-            setSimulationState(data);
+            setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
         }
     });
+  };
+  
+  const handleReplayAudio = () => {
+    audioRef.current?.play();
   };
 
   return (
@@ -79,14 +93,25 @@ export function SimulationView() {
           </div>
         )}
       </CardHeader>
-      <CardContent className="min-h-[15rem]">
+      <CardContent className="min-h-[15rem] space-y-4">
         {isPending && !simulationState ? (
           <div className="flex h-full min-h-[15rem] flex-col items-center justify-center gap-4 text-muted-foreground">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p>Generating your next scenario...</p>
           </div>
         ) : simulationState ? (
-          <p className="text-lg leading-relaxed">{simulationState.scenario}</p>
+          <>
+            <div className="flex items-start justify-between gap-4">
+                <p className="text-lg leading-relaxed">{simulationState.scenario}</p>
+                {simulationState.audioDataUri && (
+                    <Button variant="ghost" size="icon" onClick={handleReplayAudio}>
+                        <Volume2 className="h-5 w-5" />
+                        <span className="sr-only">Replay Audio</span>
+                    </Button>
+                )}
+            </div>
+            <audio ref={audioRef} className="hidden" />
+          </>
         ) : (
             <div className="flex h-full min-h-[15rem] flex-col items-center justify-center gap-2 text-center text-muted-foreground">
                 <p className="font-medium">Ready to step into your future?</p>
@@ -102,6 +127,7 @@ export function SimulationView() {
               variant="secondary"
               className="h-auto flex-1 whitespace-normal py-3"
               onClick={() => handleChoice(choice)}
+              disabled={isPending}
             >
               {choice}
             </Button>

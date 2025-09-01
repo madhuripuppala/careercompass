@@ -3,6 +3,7 @@
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { recommendCareer, type RecommendCareerOutput } from '@/ai/flows/career-recommendation';
+import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
 import { getStorage, ref, getDownloadURL } from "firebase/storage";
 import { app } from './firebase';
@@ -61,10 +62,14 @@ const simulationSchema = z.object({
 });
 
 type RunSimulationStepInput = z.infer<typeof simulationSchema>;
+type SimulationStepOutput = {
+    simulation: InteractiveCareerSimulationOutput;
+    audio: TextToSpeechOutput;
+}
 
 export async function runSimulationStepAction(
   input: RunSimulationStepInput
-): Promise<{ data: InteractiveCareerSimulationOutput | null; error: string | null }> {
+): Promise<{ data: SimulationStepOutput | null; error: string | null }> {
   const validatedFields = simulationSchema.safeParse(input);
 
   if (!validatedFields.success) {
@@ -75,11 +80,14 @@ export async function runSimulationStepAction(
     "A student with an interest in the selected career, eager to learn through practical scenarios.";
 
   try {
-    const result = await interactiveCareerSimulation({
+    const simulationResult = await interactiveCareerSimulation({
       ...validatedFields.data,
       userProfile,
     });
-    return { data: result, error: null };
+
+    const audioResult = await textToSpeech({ text: simulationResult.scenario });
+
+    return { data: { simulation: simulationResult, audio: audioResult }, error: null };
   } catch (e) {
     console.error(e);
     return { data: null, error: 'Failed to generate the next simulation step. Please try again later.' };
