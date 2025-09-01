@@ -2,13 +2,15 @@
 
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
+import Link from 'next/link';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2, Wand2 } from 'lucide-react';
+import { Check, Loader2, Wand2, Youtube, Book, Newspaper, Link as LinkIcon } from 'lucide-react';
 import { careers, getCareerById } from '@/lib/data';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 
 const initialState = {
   data: null,
@@ -24,6 +26,19 @@ function SubmitButton() {
       Personalize This Step
     </Button>
   );
+}
+
+const getIconForResourceType = (type: string) => {
+    switch (type) {
+        case 'Video':
+            return <Youtube className="h-5 w-5 text-red-500" />;
+        case 'Course':
+            return <Book className="h-5 w-5 text-blue-500" />;
+        case 'Article':
+            return <Newspaper className="h-5 w-5 text-green-500" />;
+        default:
+            return <LinkIcon className="h-5 w-5 text-gray-500" />;
+    }
 }
 
 type RoadmapViewProps = {
@@ -57,16 +72,46 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
             <p className="text-muted-foreground">{milestone.description}</p>
             
             {state.milestone === milestone.title && state.data ? (
-              <div className="space-y-3 rounded-md border bg-background p-4">
-                <h4 className="font-semibold">Your Personalized Action Plan:</h4>
-                <ul className="space-y-2">
-                  {state.data.actionPlan.map((step, index) => (
-                    <li key={index} className="flex items-start gap-3">
-                      <Check className="h-5 w-5 mt-0.5 text-green-500 flex-shrink-0" />
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ul>
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-lg">Your Personalized Action Plan</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-2">
+                      {state.data.actionPlan.map((step, index) => (
+                        <li key={index} className="flex items-start gap-3">
+                          <Check className="h-5 w-5 mt-0.5 text-green-500 flex-shrink-0" />
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+
+                {state.data.learningResources && state.data.learningResources.length > 0 && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-lg">Recommended Learning</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="space-y-4">
+                                {state.data.learningResources.map((resource, index) => (
+                                    <Link key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-3 rounded-md hover:bg-muted transition-colors">
+                                        <div className="flex-shrink-0">
+                                            {getIconForResourceType(resource.type)}
+                                        </div>
+                                        <div className="flex-1">
+                                            <p className="font-semibold">{resource.title}</p>
+                                            <p className="text-sm text-muted-foreground">{resource.type}</p>
+                                        </div>
+                                         <LinkIcon className="h-4 w-4 text-muted-foreground" />
+                                    </Link>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
               </div>
             ) : (
               <form action={formAction}>

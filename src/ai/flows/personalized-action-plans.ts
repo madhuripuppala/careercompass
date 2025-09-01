@@ -19,10 +19,19 @@ const GenerateActionPlanInputSchema = z.object({
 });
 export type GenerateActionPlanInput = z.infer<typeof GenerateActionPlanInputSchema>;
 
+const LearningResourceSchema = z.object({
+  title: z.string().describe("The title of the learning resource."),
+  type: z.enum(['Video', 'Article', 'Course', 'Book']).describe("The type of resource."),
+  url: z.string().url().describe("A relevant URL for the resource."),
+});
+
 const GenerateActionPlanOutputSchema = z.object({
   actionPlan: z
     .array(z.string())
     .describe('A list of actionable sub-tasks tailored to the user.'),
+  learningResources: z
+    .array(LearningResourceSchema)
+    .describe('A list of 2-3 recommended learning resources (videos, articles, courses) to help the user achieve the milestone.'),
 });
 export type GenerateActionPlanOutput = z.infer<typeof GenerateActionPlanOutputSchema>;
 
@@ -38,10 +47,10 @@ const prompt = ai.definePrompt({
 
   Based on the user's profile and the selected milestone, generate a list of specific, actionable sub-tasks that the user can follow to achieve the milestone.
 
+  Additionally, suggest 2-3 high-quality, relevant learning resources (like popular YouTube videos, seminal articles, or well-regarded online courses) that would help the user with this milestone. For each resource, provide a title, its type, and a valid URL.
+
   User Profile: {{{userProfile}}}
   Milestone: {{{milestone}}}
-
-  Action Plan:
   `,config: {
     safetySettings: [
       {
