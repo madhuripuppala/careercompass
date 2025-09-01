@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -64,10 +65,11 @@ export default function ProfilePage() {
     if (!user) return;
 
     const db = getFirestore(app);
+    // Removed orderBy('timestamp', 'desc') to avoid needing a composite index.
+    // Sorting will be handled client-side.
     const q = query(
       collection(db, 'posts'),
-      where('author.uid', '==', user.uid),
-      orderBy('timestamp', 'desc')
+      where('author.uid', '==', user.uid)
     );
 
     const unsubscribe = onSnapshot(
@@ -77,6 +79,14 @@ export default function ProfilePage() {
         querySnapshot.forEach((doc) => {
           userPosts.push({ id: doc.id, ...doc.data() } as Post);
         });
+        
+        // Sort posts on the client-side
+        userPosts.sort((a, b) => {
+            const dateA = a.timestamp?.toDate() || new Date(0);
+            const dateB = b.timestamp?.toDate() || new Date(0);
+            return dateB.getTime() - dateA.getTime();
+        });
+
         setPosts(userPosts);
         setLoading(false);
       },
@@ -238,3 +248,5 @@ export default function ProfilePage() {
     </div>
   );
 }
+
+    
