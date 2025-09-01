@@ -4,14 +4,15 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
-import { getAuth, signOut } from 'firebase/auth';
+import { getAuth, signOut, updateProfile } from 'firebase/auth';
 import { app } from '@/lib/firebase';
 import { getFirestore, collection, query, where, orderBy, onSnapshot } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Loader2, LogOut } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Loader2, LogOut, Edit, Check, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -40,6 +41,15 @@ export default function ProfilePage() {
   const { toast } = useToast();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.displayName || user.email?.split('@')[0] || '');
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -80,6 +90,28 @@ export default function ProfilePage() {
     await signOut(auth);
     router.push('/login');
   };
+
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    setIsSaving(true);
+    const auth = getAuth(app);
+    try {
+      await updateProfile(auth.currentUser!, { displayName });
+      toast({
+        title: 'Profile Updated',
+        description: 'Your display name has been successfully updated.',
+      });
+      setIsEditing(false);
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Update Failed',
+        description: error.message,
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
   
   const getUsername = () => {
     if (!user) return '';
@@ -94,18 +126,45 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <Card>
-        <CardHeader className="flex flex-col items-center text-center sm:flex-row sm:text-left">
-          <Avatar className="h-24 w-24 border-2 border-primary">
-            <AvatarImage src={user.photoURL || undefined} />
-            <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <div className="mt-4 flex-1 sm:ml-6 sm:mt-0">
-            <CardTitle className="text-2xl">{getUsername()}</CardTitle>
-            <CardDescription>{user.email}</CardDescription>
+        <CardHeader>
+          <div className="flex flex-col items-center gap-4 sm:flex-row">
+            <Avatar className="h-24 w-24 border-2 border-primary">
+              <AvatarImage src={user.photoURL || undefined} />
+              <AvatarFallback>{user.email?.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 text-center sm:text-left">
+              {isEditing ? (
+                <Input 
+                  value={displayName} 
+                  onChange={(e) => setDisplayName(e.target.value)} 
+                  className="text-2xl font-bold"
+                  disabled={isSaving}
+                />
+              ) : (
+                <CardTitle className="text-2xl">{getUsername()}</CardTitle>
+              )}
+              <CardDescription>{user.email}</CardDescription>
+            </div>
+            <div className="flex gap-2">
+              {isEditing ? (
+                <>
+                  <Button onClick={handleSaveProfile} disabled={isSaving} size="icon">
+                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => setIsEditing(false)} disabled={isSaving}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </>
+              ) : (
+                <Button variant="outline" onClick={() => setIsEditing(true)}>
+                  <Edit className="mr-2 h-4 w-4" /> Edit Profile
+                </Button>
+              )}
+              <Button variant="outline" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" /> Sign Out
+              </Button>
+            </div>
           </div>
-          <Button variant="outline" onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" /> Sign Out
-          </Button>
         </CardHeader>
       </Card>
 
