@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { Moon, Sun } from "lucide-react"
+import { Moon, Sun, Monitor } from "lucide-react"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
@@ -13,9 +13,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useSidebar } from "../ui/sidebar"
+import { cn } from "@/lib/utils"
 
 export function ThemeToggle() {
-  const { setTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const { state } = useSidebar();
 
   if (state === 'collapsed') {
@@ -45,14 +46,14 @@ export function ThemeToggle() {
 
   return (
     <div className="grid w-full grid-cols-3 gap-1 rounded-md border p-1">
-        <Button variant={ "ghost"} size="sm" onClick={() => setTheme("light")}>
+        <Button variant={theme === 'light' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTheme("light")}>
             <Sun className="h-4 w-4 mr-2" /> Light
         </Button>
-        <Button variant={"ghost"} size="sm" onClick={() => setTheme("dark")}>
+        <Button variant={theme === 'dark' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTheme("dark")}>
             <Moon className="h-4 w-4 mr-2" /> Dark
         </Button>
-        <Button variant={"ghost"} size="sm" onClick={() => setTheme("system")}>
-            System
+        <Button variant={theme === 'system' ? 'secondary' : 'ghost'} size="sm" onClick={() => setTheme("system")}>
+            <Monitor className="h-4 w-4 mr-2" /> System
         </Button>
     </div>
   )
