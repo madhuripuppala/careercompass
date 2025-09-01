@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
+import { ImageWithFallback } from '../ui/image-with-fallback';
 
 const initialState = {
   data: null,
@@ -102,8 +103,13 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                                 {state.data.learningResources.map((resource, index) => (
                                     <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-3 -mx-3 rounded-lg hover:bg-muted transition-colors">
                                         {resource.thumbnailUrl ? (
-                                            <Image 
-                                                src={resource.thumbnailUrl} 
+                                            <ImageWithFallback
+                                                src={resource.thumbnailUrl}
+                                                fallback={
+                                                    <div className="flex h-[68px] w-[120px] flex-shrink-0 items-center justify-center rounded-md bg-muted">
+                                                        {getIconForResourceType(resource.type)}
+                                                    </div>
+                                                }
                                                 alt={`Thumbnail for ${resource.title}`}
                                                 width={120}
                                                 height={68}
