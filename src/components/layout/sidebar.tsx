@@ -37,7 +37,7 @@ const menuItems = [
 export function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { state, isMobile } = useSidebar();
+  const { state } = useSidebar();
   const { user } = useAuth();
   
   const handleLogout = async () => {
@@ -68,7 +68,6 @@ export function AppSidebar() {
             Milestone
           </span>
         </Link>
-        {isMobile && <SidebarTrigger><Menu /></SidebarTrigger>}
       </SidebarHeader>
       <SidebarContent>
         <SidebarMenu>
