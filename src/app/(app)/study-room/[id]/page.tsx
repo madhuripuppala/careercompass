@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
@@ -11,6 +12,11 @@ export default function StudyRoomVideoPage() {
 
   useEffect(() => {
     if (!roomId || typeof roomId !== 'string' || !jitsiContainerRef.current) return;
+
+    // Ensure we don't create multiple instances
+    if (jitsiApiRef.current) {
+      return;
+    }
 
     const domain = 'meet.jit.si';
     const options = {
@@ -36,42 +42,36 @@ export default function StudyRoomVideoPage() {
       },
     };
 
-    const loadJitsiScript = () => {
+    const initializeJitsi = () => {
+      if (window.JitsiMeetExternalAPI && jitsiContainerRef.current && !jitsiApiRef.current) {
+        jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+        jitsiApiRef.current.addEventListener('videoConferenceLeft', () => {
+            // Optional: handle user leaving
+        });
+      } else {
+        setLoading(false);
+      }
+    };
+    
+    if (!window.JitsiMeetExternalAPI) {
       const script = document.createElement('script');
       script.src = `https://${domain}/external_api.js`;
       script.async = true;
-      script.onload = () => {
-        if (window.JitsiMeetExternalAPI && jitsiContainerRef.current) {
-          jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
-        } else {
-          console.error('Jitsi API not loaded or container not found');
-          setLoading(false);
-        }
-      };
-      script.onerror = () => {
-          console.error('Failed to load Jitsi API script');
-          setLoading(false);
-      }
-      document.body.appendChild(script);
-      return script;
-    }
-    
-    let scriptElement: HTMLScriptElement | null = null;
-    if (!window.JitsiMeetExternalAPI) {
-        scriptElement = loadJitsiScript();
-    } else if (jitsiContainerRef.current) {
-        jitsiApiRef.current = new window.JitsiMeetExternalAPI(domain, options);
+      document.head.appendChild(script);
+      script.onload = initializeJitsi;
+      script.onerror = () => setLoading(false);
+    } else {
+      initializeJitsi();
     }
 
 
     return () => {
-        jitsiApiRef.current?.dispose();
-        jitsiApiRef.current = null;
+        if (jitsiApiRef.current) {
+            jitsiApiRef.current.dispose();
+            jitsiApiRef.current = null;
+        }
         if (jitsiContainerRef.current) {
             jitsiContainerRef.current.innerHTML = '';
-        }
-        if (scriptElement && document.body.contains(scriptElement)) {
-            document.body.removeChild(scriptElement);
         }
     };
   }, [roomId]);
