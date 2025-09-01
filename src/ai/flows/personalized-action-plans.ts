@@ -10,7 +10,6 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { searchYoutubeVideos } from '@/services/youtube';
 
 const GenerateActionPlanInputSchema = z.object({
   milestone: z.string().describe('The high-level milestone to personalize.'),
@@ -24,7 +23,7 @@ const LearningResourceSchema = z.object({
   title: z.string().describe("The title of the learning resource."),
   type: z.enum(['Video', 'Article', 'Course', 'Book']).describe("The type of resource."),
   url: z.string().url().describe("A relevant URL for the resource."),
-  thumbnailUrl: z.string().url().optional().describe("A URL for a relevant thumbnail image, especially for videos."),
+  thumbnailUrl: z.string().url().optional().describe("A URL for a relevant thumbnail image, especially for videos. For video resources, you **must** provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not provide a thumbnail if you cannot find a valid one. For other resource types, you can omit the thumbnail field."),
 });
 
 const GenerateActionPlanOutputSchema = z.object({
@@ -33,7 +32,7 @@ const GenerateActionPlanOutputSchema = z.object({
     .describe('A list of actionable sub-tasks tailored to the user.'),
   learningResources: z
     .array(LearningResourceSchema)
-    .describe('A list of recommended learning resources to help the user achieve the milestone. It should include videos, articles, books, and courses.'),
+    .describe('A list of **exactly 5** recommended learning resources: 2 YouTube Videos, 1 Article/Blog, 1 Book, and 1 Online Course.'),
 });
 export type GenerateActionPlanOutput = z.infer<typeof GenerateActionPlanOutputSchema>;
 
@@ -41,31 +40,42 @@ export async function generateActionPlan(input: GenerateActionPlanInput): Promis
   return generateActionPlanFlow(input);
 }
 
-
 const prompt = ai.definePrompt({
   name: 'generateActionPlanPrompt',
-  input: {schema: z.object({ milestone: z.string(), userProfile: z.string() })},
-  output: {schema: z.object({
-    actionPlan: z.array(z.string()),
-    bookSuggestion: z.object({ title: z.string(), author: z.string() }),
-    articleSuggestion: z.object({ title: z.string(), url: z.string().url() }),
-    courseSuggestion: z.object({ title: z.string(), url: z.string().url(), provider: z.string() }),
-    youtubeSearchQuery: z.string().describe('A concise, effective search query for finding relevant YouTube videos.'),
-  })},
+  input: {schema: GenerateActionPlanInputSchema},
+  output: {schema: GenerateActionPlanOutputSchema},
   prompt: `You are a career advisor helping students break down large milestones into actionable steps and finding them high-quality, current, and relevant learning resources.
 
-  Based on the user's profile and the selected milestone, generate a list of specific, actionable sub-tasks that the user can follow to achieve the milestone.
+  Based on the user's profile and the selected milestone, generate:
+  1. A list of specific, actionable sub-tasks.
+  2. A curated list of **exactly 5 learning resources**, distributed as follows:
+     - 2 YouTube Videos
+     - 1 Article or Blog Post
+     - 1 Book
+     - 1 Online Course
 
-  Additionally, suggest ONE high-quality Book, ONE Article/Blog post, and ONE Online Course.
-  - For the book, provide the title and author.
-  - For the article, provide the title and a valid URL.
-  - For the course, provide the title, a valid URL, and the name of the platform (e.g., Coursera, Udemy).
-
-  Finally, formulate a concise and effective YouTube search query that would be ideal for finding tutorial videos or helpful content related to this milestone.
+  **Resource Quality Guidelines:**
+  - Prioritize resources published in the last 2-3 years to ensure they are current.
+  - Choose content from reputable, well-known creators or institutions.
+  - For YouTube videos, suggest popular ones with high engagement, which indicates quality and availability.
+  - Provide direct, valid, and publicly accessible URLs for all resources.
+  - For video resources, you **must** provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not suggest a video if you cannot find a valid thumbnail for it.
 
   User Profile: {{{userProfile}}}
   Milestone: {{{milestone}}}
   `,
+  config: {
+    safetySettings: [
+        {
+            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+            threshold: 'BLOCK_NONE',
+        },
+        {
+            category: 'HARM_CATEGORY_HARASSMENT',
+            threshold: 'BLOCK_NONE',
+        },
+    ]
+  }
 });
 
 const generateActionPlanFlow = ai.defineFlow(
@@ -74,44 +84,8 @@ const generateActionPlanFlow = ai.defineFlow(
     inputSchema: GenerateActionPlanInputSchema,
     outputSchema: GenerateActionPlanOutputSchema,
   },
-  async (input) => {
-    const { output } = await prompt(input);
-    if (!output) {
-      throw new Error('Failed to get a response from the AI model.');
-    }
-
-    const videoSuggestions = await searchYoutubeVideos(output.youtubeSearchQuery);
-    
-    const learningResources: z.infer<typeof LearningResourceSchema>[] = [
-      {
-        title: `Book: ${output.bookSuggestion.title} by ${output.bookSuggestion.author}`,
-        type: 'Book',
-        url: `https://www.google.com/search?q=${encodeURIComponent(output.bookSuggestion.title + ' by ' + output.bookSuggestion.author)}`,
-      },
-      {
-        title: output.articleSuggestion.title,
-        type: 'Article',
-        url: output.articleSuggestion.url,
-      },
-      {
-        title: `${output.courseSuggestion.title} on ${output.courseSuggestion.provider}`,
-        type: 'Course',
-        url: output.courseSuggestion.url,
-      }
-    ];
-
-    if (videoSuggestions.length > 0) {
-      // Add up to 2 videos
-      const videosToAdd = videoSuggestions.slice(0, 2).map(video => ({
-        ...video,
-        type: 'Video' as const
-      }));
-      learningResources.push(...videosToAdd);
-    }
-
-    return {
-      actionPlan: output.actionPlan,
-      learningResources,
-    };
+  async input => {
+    const {output} = await prompt(input);
+    return output!;
   }
 );
