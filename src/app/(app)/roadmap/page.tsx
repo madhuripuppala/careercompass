@@ -1,6 +1,14 @@
 import { RoadmapView } from '@/components/pages/roadmap-view';
 
-export default function RoadmapPage() {
+type RoadmapPageProps = {
+  searchParams?: {
+    career?: string;
+  };
+};
+
+export default function RoadmapPage({ searchParams }: RoadmapPageProps) {
+  const selectedCareer = searchParams?.career;
+
   return (
     <div className="mx-auto max-w-4xl space-y-8">
       <div>
@@ -9,7 +17,7 @@ export default function RoadmapPage() {
           This is your action plan. Personalize each step to get a tailored checklist.
         </p>
       </div>
-      <RoadmapView />
+      <RoadmapView selectedCareerId={selectedCareer} />
     </div>
   );
 }

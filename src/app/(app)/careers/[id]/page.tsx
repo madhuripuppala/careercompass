@@ -37,12 +37,12 @@ export default function CareerDetailsPage({ params }: CareerDetailsPageProps) {
           </Avatar>
           <div className="flex-1">
             <p className="text-sm font-medium text-primary">Inspiration</p>
-            <h1 className="text-3xl font-bold tracking-tight">{career.title} Timeline</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{career.profile.name}'s Journey</h1>
             <p className="mt-1 text-muted-foreground">
-              Follow the journey of <span className="font-semibold text-card-foreground">{career.profile.name}</span>, a {career.profile.title} at {career.profile.company}.
+              A timeline of milestones for a {career.profile.title} at {career.profile.company}.
             </p>
           </div>
-          <Link href="/roadmap" passHref>
+          <Link href={`/roadmap?career=${career.id}`} passHref>
             <Button size="lg">
               <Copy className="mr-2 h-4 w-4" /> Follow this Roadmap
             </Button>

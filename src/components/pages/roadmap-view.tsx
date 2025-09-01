@@ -6,11 +6,9 @@ import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Check, Loader2, Wand2 } from 'lucide-react';
-import { careers } from '@/lib/data';
+import { careers, getCareerById } from '@/lib/data';
 import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-
-const initialRoadmap = careers.find(c => c.id === 'software-engineer')?.timeline || [];
 
 const initialState = {
   data: null,
@@ -28,9 +26,16 @@ function SubmitButton() {
   );
 }
 
-export function RoadmapView() {
+type RoadmapViewProps = {
+    selectedCareerId?: string;
+}
+
+export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapViewProps) {
   const [state, formAction] = useActionState(personalizeMilestoneAction, initialState);
   const { toast } = useToast();
+
+  const selectedCareer = getCareerById(selectedCareerId) || careers[0];
+  const roadmap = selectedCareer.roadmap;
 
   useEffect(() => {
     if (state.error) {
@@ -43,8 +48,8 @@ export function RoadmapView() {
   }, [state.error, toast]);
 
   return (
-    <Accordion type="single" collapsible className="w-full" defaultValue={initialRoadmap[0].id}>
-      {initialRoadmap.map((milestone) => (
+    <Accordion type="single" collapsible className="w-full" defaultValue={roadmap[0].id}>
+      {roadmap.map((milestone) => (
         <AccordionItem key={milestone.id} value={milestone.id}>
           <AccordionTrigger className="text-lg font-medium">{milestone.title}</AccordionTrigger>
 
