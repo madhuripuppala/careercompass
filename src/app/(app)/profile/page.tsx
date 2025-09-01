@@ -47,9 +47,15 @@ export default function ProfilePage() {
   const [about, setAbout] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  const getUsername = () => {
+    if (!user) return '';
+    if (user.displayName) return user.displayName;
+    return user.email?.split('@')[0] || 'User';
+  }
+
   useEffect(() => {
     if (user) {
-      setDisplayName(user.displayName || user.email?.split('@')[0] || '');
+      setDisplayName(getUsername());
       
       const db = getFirestore(app);
       const userDocRef = doc(db, 'users', user.uid);
@@ -109,16 +115,30 @@ export default function ProfilePage() {
     await signOut(auth);
     router.push('/login');
   };
+  
+  const handleEdit = () => {
+    if (user) {
+        setDisplayName(getUsername());
+        const db = getFirestore(app);
+        const userDocRef = doc(db, 'users', user.uid);
+        getDoc(userDocRef).then(docSnap => {
+            if (docSnap.exists()) {
+                setAbout(docSnap.data().about || '');
+            }
+        });
+        setIsEditing(true);
+    }
+  }
 
   const handleSaveProfile = async () => {
-    if (!user) return;
+    if (!user || !auth.currentUser) return;
     setIsSaving(true);
     const auth = getAuth(app);
     const db = getFirestore(app);
     
     try {
       // Update Auth profile
-      await updateProfile(auth.currentUser!, { displayName });
+      await updateProfile(auth.currentUser, { displayName });
 
       // Update Firestore profile
       const userDocRef = doc(db, 'users', user.uid);
@@ -140,11 +160,6 @@ export default function ProfilePage() {
     }
   };
   
-  const getUsername = () => {
-    if (!user) return '';
-    if (user.displayName) return user.displayName;
-    return user.email?.split('@')[0] || 'User';
-  }
 
   if (!user) {
     return null; // Should be handled by AuthProvider, but as a safeguard
@@ -183,7 +198,7 @@ export default function ProfilePage() {
                   </Button>
                 </>
               ) : (
-                <Button variant="outline" onClick={() => setIsEditing(true)}>
+                <Button variant="outline" onClick={handleEdit}>
                   <Edit className="mr-2 h-4 w-4" /> Edit Profile
                 </Button>
               )}
@@ -248,5 +263,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-
-    
