@@ -12,7 +12,7 @@ import { adminApp } from '@/lib/firebase-admin';
 
 const personalizeMilestoneSchema = z.object({
   milestone: z.string(),
-  userId: z.string().optional(), // Make optional as we may not have it
+  userProfile: z.string(),
 });
 
 type PersonalizeMilestoneState = {
@@ -27,41 +27,20 @@ export async function personalizeMilestoneAction(
 ): Promise<PersonalizeMilestoneState> {
   const validatedFields = personalizeMilestoneSchema.safeParse({
     milestone: formData.get('milestone'),
-    userId: formData.get('userId'),
+    userProfile: formData.get('userProfile'),
   });
 
   if (!validatedFields.success) {
     return { data: null, error: 'Invalid user or milestone data.', milestone: null };
   }
   
-  const { milestone, userId } = validatedFields.data;
+  const { milestone, userProfile } = validatedFields.data;
 
-  // This feature requires server-side configuration (Firebase Admin SDK).
-  if (!adminApp) {
-    return {
-        data: null,
-        error: 'This feature is not configured for the server. To enable it, a Firebase Service Account Key must be provided in the environment variables.',
-        milestone: milestone,
-    };
-  }
-  
-  if (!userId) {
-      return { data: null, error: 'You must be logged in to personalize your roadmap.', milestone: milestone };
+  if (!userProfile || userProfile === 'A student exploring career options.') {
+     return { data: null, error: 'Could not retrieve user profile. Please make sure you are logged in.', milestone: milestone };
   }
 
   try {
-    const db = getFirestore(adminApp);
-    const userDoc = await db.collection('users').doc(userId).get();
-    
-    if (!userDoc.exists) {
-        return { data: null, error: 'User profile not found.', milestone: milestone };
-    }
-    const userData = userDoc.data();
-    const userProfile = `
-        Name: ${userData?.displayName || 'User'}
-        About: ${userData?.about || 'A student exploring career options.'}
-    `;
-
     const actionPlanResult = await generateActionPlan({
         milestone,
         userProfile,

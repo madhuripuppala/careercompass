@@ -1,19 +1,20 @@
 
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import { Check, Loader2, Wand2, Youtube, GraduationCap, FileText, Link as LinkIcon } from 'lucide-react';
 import { careers, getCareerById } from '@/lib/data';
-import { useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import { ImageWithFallback } from '../ui/image-with-fallback';
 import { useAuth } from '@/context/auth-context';
+import { doc, getDoc, getFirestore } from 'firebase/firestore';
+import { app } from '@/lib/firebase';
 
 const initialState = {
   data: null,
@@ -54,9 +55,31 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
   const [state, formAction] = useActionState(personalizeMilestoneAction, initialState);
   const { toast } = useToast();
   const { user } = useAuth();
+  const [userProfile, setUserProfile] = useState<{ displayName: string; about: string } | null>(null);
 
   const selectedCareer = getCareerById(selectedCareerId) || careers[0];
   const roadmap = selectedCareer.roadmap;
+  
+  useEffect(() => {
+    if (user) {
+        const db = getFirestore(app);
+        const userDocRef = doc(db, 'users', user.uid);
+        getDoc(userDocRef).then(docSnap => {
+            if (docSnap.exists()) {
+                const data = docSnap.data();
+                setUserProfile({
+                    displayName: data.displayName || user.displayName || 'User',
+                    about: data.about || 'A student exploring career options.',
+                });
+            } else {
+                setUserProfile({
+                    displayName: user.displayName || 'User',
+                    about: 'A student exploring career options.'
+                });
+            }
+        });
+    }
+  }, [user]);
 
   useEffect(() => {
     if (state.error) {
@@ -137,7 +160,7 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
             ) : (
               <form action={formAction}>
                 <input type="hidden" name="milestone" value={milestone.title} />
-                <input type="hidden" name="userId" value={user?.uid} />
+                <input type="hidden" name="userProfile" value={userProfile ? `Name: ${userProfile.displayName}\nAbout: ${userProfile.about}` : 'A student exploring career options.'} />
                 <SubmitButton />
               </form>
             )}
