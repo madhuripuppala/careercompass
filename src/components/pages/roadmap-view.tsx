@@ -22,10 +22,10 @@ const initialState = {
   milestone: null,
 };
 
-function SubmitButton() {
+function SubmitButton({ isProfileLoading }: { isProfileLoading: boolean }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending}>
+    <Button type="submit" disabled={pending || isProfileLoading}>
       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
       Personalize This Step
     </Button>
@@ -56,12 +56,14 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
   const { toast } = useToast();
   const { user } = useAuth();
   const [userProfile, setUserProfile] = useState<{ displayName: string; about: string } | null>(null);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
 
   const selectedCareer = getCareerById(selectedCareerId) || careers[0];
   const roadmap = selectedCareer.roadmap;
   
   useEffect(() => {
     if (user) {
+        setIsProfileLoading(true);
         const db = getFirestore(app);
         const userDocRef = doc(db, 'users', user.uid);
         getDoc(userDocRef).then(docSnap => {
@@ -77,7 +79,11 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                     about: 'A student exploring career options.'
                 });
             }
+        }).finally(() => {
+            setIsProfileLoading(false);
         });
+    } else {
+        setIsProfileLoading(false);
     }
   }, [user]);
 
@@ -160,8 +166,8 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
             ) : (
               <form action={formAction}>
                 <input type="hidden" name="milestone" value={milestone.title} />
-                <input type="hidden" name="userProfile" value={userProfile ? `Name: ${userProfile.displayName}\nAbout: ${userProfile.about}` : 'A student exploring career options.'} />
-                <SubmitButton />
+                <input type="hidden" name="userProfile" value={userProfile ? `Name: ${userProfile.displayName}\nAbout: ${userProfile.about}` : ''} />
+                <SubmitButton isProfileLoading={isProfileLoading} />
               </form>
             )}
 
