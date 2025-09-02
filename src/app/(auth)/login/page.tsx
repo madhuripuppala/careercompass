@@ -46,11 +46,8 @@ export default function LoginPage() {
                     simulationsCompleted: 0,
                     studySessionsJoined: 0,
                 }
-            }, { merge: true }); // Use merge to be safe
+            });
         } catch (error: any) {
-            // This might fail if rules are still propagating or there's a race condition.
-            // For login, it's often fine to proceed if the doc creation fails,
-            // as the signup flow should have handled it.
             console.warn("Could not create user document on login:", error.message);
         }
     }
@@ -68,9 +65,7 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message === 'Firebase: Error (auth/invalid-credential).' 
-          ? 'Invalid email or password.' 
-          : error.message,
+        description: 'Invalid email or password. Please try again or sign up.',
       });
     } finally {
       setIsLoading(false);

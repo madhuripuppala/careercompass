@@ -30,24 +30,32 @@ export default function SignupPage() {
 
     const displayName = user.displayName || user.email?.split('@')[0] || 'New User';
 
-    // Update auth profile if needed
-    if (!user.displayName) {
-        await updateProfile(user, { displayName });
+    if (user.displayName !== displayName) {
+        try {
+            await updateProfile(user, { displayName });
+        } catch (error) {
+            console.warn("Could not update auth profile:", error);
+        }
     }
 
-    // Create user document in Firestore
-    await setDoc(userDocRef, {
-        displayName: displayName,
-        email: user.email,
-        photoURL: user.photoURL,
-        createdAt: new Date(),
-        about: '',
-        stats: {
-            milestonesPosted: 0,
-            simulationsCompleted: 0,
-            studySessionsJoined: 0,
-        }
-    });
+    try {
+        await setDoc(userDocRef, {
+            displayName: displayName,
+            email: user.email,
+            photoURL: user.photoURL,
+            createdAt: new Date(),
+            about: '',
+            stats: {
+                milestonesPosted: 0,
+                simulationsCompleted: 0,
+                studySessionsJoined: 0,
+            }
+        });
+    } catch(error) {
+        console.error("Error creating user document:", error);
+        // Even if Firestore doc fails, let's not block the user from logging in.
+        // We can handle this state later.
+    }
 
     router.push('/');
   };
@@ -63,7 +71,9 @@ export default function SignupPage() {
       toast({
         variant: 'destructive',
         title: 'Signup Failed',
-        description: error.message,
+        description: error.code === 'auth/email-already-in-use' 
+            ? 'This email is already in use. Please sign in.' 
+            : error.message,
       });
     } finally {
       setIsLoading(false);
