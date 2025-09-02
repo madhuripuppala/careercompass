@@ -1,31 +1,39 @@
-rules_version = '2';
 
+rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users can create their own document, and read/write to it.
+    // Users can only create their own user document, and read/write to it.
     match /users/{userId} {
-      allow get, create: if request.auth != null && request.auth.uid == userId;
-      allow update, delete: if request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
     }
-    
-    // Any authenticated user can read all posts and create new ones.
+
+    // Any authenticated user can read all posts and notes.
+    // Users can only create/update/delete their own posts.
     match /posts/{postId} {
-      allow read, create, update: if request.auth != null;
-      
-      // Any authenticated user can add notes to any post.
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null && request.resource.data.author.uid == request.auth.uid;
+
+      // Rules for the 'notes' subcollection
       match /notes/{noteId} {
-        allow read, create: if request.auth != null;
+        allow read: if request.auth != null;
+        allow create: if request.auth != null; // Anyone can comment
+        allow update, delete: if request.auth != null && request.resource.data.author.uid == request.auth.uid;
       }
     }
-    
-    // Any authenticated user can read, create, and update study rooms.
+
+    // Study rooms can be read by anyone authenticated.
+    // They can be created by anyone authenticated.
+    // They can only be updated (e.g., member count) by authenticated users.
     match /studyRooms/{roomId} {
-      allow read, create, update: if request.auth != null;
+        allow read: if request.auth != null;
+        allow create: if request.auth != null;
+        allow update: if request.auth != null;
     }
     
-    // Any authenticated user can read meetups.
+    // Meetups are public to all authenticated users.
     match /meetups/{meetupId} {
-      allow read: if true;
+        allow read: if request.auth != null;
     }
   }
 }
