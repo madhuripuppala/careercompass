@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import { ImageWithFallback } from '../ui/image-with-fallback';
+import { useAuth } from '@/context/auth-context';
 
 const initialState = {
   data: null,
@@ -52,6 +53,7 @@ type RoadmapViewProps = {
 export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapViewProps) {
   const [state, formAction] = useActionState(personalizeMilestoneAction, initialState);
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const selectedCareer = getCareerById(selectedCareerId) || careers[0];
   const roadmap = selectedCareer.roadmap;
@@ -135,6 +137,7 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
             ) : (
               <form action={formAction}>
                 <input type="hidden" name="milestone" value={milestone.title} />
+                <input type="hidden" name="userId" value={user?.uid} />
                 <SubmitButton />
               </form>
             )}

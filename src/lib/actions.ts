@@ -6,14 +6,15 @@ import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } f
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
 import { getFirestore } from 'firebase-admin/firestore';
-import { adminApp } from './firebase-admin';
+import { adminApp } from '@/lib/firebase-admin';
 import { getAuth } from 'firebase/auth';
-import { app } from './firebase';
+import { app } from '@/lib/firebase';
 
 // --- Personalized Action Plan Action ---
 
 const personalizeMilestoneSchema = z.object({
   milestone: z.string(),
+  userId: z.string(),
 });
 
 type PersonalizeMilestoneState = {
@@ -26,12 +27,6 @@ export async function personalizeMilestoneAction(
   prevState: PersonalizeMilestoneState,
   formData: FormData
 ): Promise<PersonalizeMilestoneState> {
-  const auth = getAuth(app);
-  const currentUser = auth.currentUser;
-  
-  if (!currentUser) {
-    return { data: null, error: 'You must be logged in to personalize your roadmap.', milestone: null };
-  }
   
   if (!adminApp) {
     return {
@@ -43,17 +38,18 @@ export async function personalizeMilestoneAction(
 
   const validatedFields = personalizeMilestoneSchema.safeParse({
     milestone: formData.get('milestone'),
+    userId: formData.get('userId'),
   });
 
   if (!validatedFields.success) {
-    return { data: null, error: 'Invalid milestone data.', milestone: null };
+    return { data: null, error: 'Invalid user or milestone data.', milestone: null };
   }
   
-  const milestone = validatedFields.data.milestone;
+  const { milestone, userId } = validatedFields.data;
 
   try {
     const db = getFirestore(adminApp);
-    const userDoc = await db.collection('users').doc(currentUser.uid).get();
+    const userDoc = await db.collection('users').doc(userId).get();
     
     if (!userDoc.exists) {
         return { data: null, error: 'User profile not found.', milestone: milestone };
