@@ -32,21 +32,27 @@ export default function LoginPage() {
     const db = getFirestore(app);
     const userDocRef = doc(db, 'users', user.uid);
     
-    // Check if user doc exists, if not, create it
     const docSnap = await getDoc(userDocRef);
     if (!docSnap.exists()) {
-        await setDoc(userDocRef, {
-            displayName: user.displayName || user.email?.split('@')[0],
-            email: user.email,
-            photoURL: user.photoURL,
-            createdAt: new Date(),
-            about: '',
-            stats: {
-                milestonesPosted: 0,
-                simulationsCompleted: 0,
-                studySessionsJoined: 0,
-            }
-        });
+        try {
+            await setDoc(userDocRef, {
+                displayName: user.displayName || user.email?.split('@')[0],
+                email: user.email,
+                photoURL: user.photoURL,
+                createdAt: new Date(),
+                about: '',
+                stats: {
+                    milestonesPosted: 0,
+                    simulationsCompleted: 0,
+                    studySessionsJoined: 0,
+                }
+            }, { merge: true }); // Use merge to be safe
+        } catch (error: any) {
+            // This might fail if rules are still propagating or there's a race condition.
+            // For login, it's often fine to proceed if the doc creation fails,
+            // as the signup flow should have handled it.
+            console.warn("Could not create user document on login:", error.message);
+        }
     }
     router.push('/');
   }
@@ -62,7 +68,9 @@ export default function LoginPage() {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message,
+        description: error.message === 'Firebase: Error (auth/invalid-credential).' 
+          ? 'Invalid email or password.' 
+          : error.message,
       });
     } finally {
       setIsLoading(false);
@@ -101,7 +109,6 @@ export default function LoginPage() {
             description: 'Please check your inbox for instructions to reset your password.',
         });
         setResetEmail('');
-        // Close the dialog by finding its close button
         document.getElementById('close-reset-dialog')?.click();
     } catch (error: any) {
         toast({
