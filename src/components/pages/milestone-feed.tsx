@@ -364,10 +364,12 @@ export function MilestoneFeed() {
         cheeredBy: [],
       });
 
-      const userRef = doc(db, "users", user.uid);
-      batch.update(userRef, {
-          "stats.milestonesPosted": increment(1)
-      });
+      if (user.uid !== 'mock-user-id') {
+        const userRef = doc(db, "users", user.uid);
+        batch.update(userRef, {
+            "stats.milestonesPosted": increment(1)
+        });
+      }
       
       await batch.commit();
 
@@ -505,4 +507,4 @@ export function MilestoneFeed() {
 }
 
 
-
+    
