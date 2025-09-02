@@ -64,7 +64,7 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
         description: state.error,
       });
     }
-  }, [state.error, toast]);
+  }, [state, toast]);
 
   return (
     <Accordion type="single" collapsible className="w-full" defaultValue={roadmap[0].id}>

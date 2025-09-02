@@ -1,9 +1,15 @@
+
 'use server';
 
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
+import { adminApp } from './firebase-admin';
+import { getAuth as getClientAuth } from 'firebase/auth';
+import { app } from './firebase';
 
 // --- Personalized Action Plan Action ---
 
@@ -21,6 +27,13 @@ export async function personalizeMilestoneAction(
   prevState: PersonalizeMilestoneState,
   formData: FormData
 ): Promise<PersonalizeMilestoneState> {
+  const auth = getClientAuth(app);
+  const currentUser = auth.currentUser;
+  
+  if (!currentUser) {
+    return { data: null, error: 'You must be logged in to personalize your roadmap.', milestone: null };
+  }
+
   const validatedFields = personalizeMilestoneSchema.safeParse({
     milestone: formData.get('milestone'),
   });
@@ -28,12 +41,21 @@ export async function personalizeMilestoneAction(
   if (!validatedFields.success) {
     return { data: null, error: 'Invalid milestone data.', milestone: null };
   }
-
-  const userProfile =
-    "A student interested in web development with basic knowledge of HTML, CSS, and JavaScript. Wants to become a full-stack developer.";
+  
+  const milestone = validatedFields.data.milestone;
 
   try {
-    const milestone = validatedFields.data.milestone;
+    const db = getFirestore(adminApp);
+    const userDoc = await db.collection('users').doc(currentUser.uid).get();
+    
+    if (!userDoc.exists) {
+        return { data: null, error: 'User profile not found.', milestone: milestone };
+    }
+    const userData = userDoc.data();
+    const userProfile = `
+        Name: ${userData?.displayName || 'User'}
+        About: ${userData?.about || 'A student exploring career options.'}
+    `;
 
     const actionPlanResult = await generateActionPlan({
         milestone,
@@ -48,7 +70,7 @@ export async function personalizeMilestoneAction(
 
   } catch (e) {
     console.error(e);
-    return { data: null, error: 'Failed to generate action plan. Please try again.', milestone: validatedFields.data.milestone };
+    return { data: null, error: 'Failed to generate action plan. Please try again.', milestone: milestone };
   }
 }
 
