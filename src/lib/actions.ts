@@ -5,10 +5,9 @@ import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/pe
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
-import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { adminApp } from './firebase-admin';
-import { getAuth as getClientAuth } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { app } from './firebase';
 
 // --- Personalized Action Plan Action ---
@@ -27,11 +26,19 @@ export async function personalizeMilestoneAction(
   prevState: PersonalizeMilestoneState,
   formData: FormData
 ): Promise<PersonalizeMilestoneState> {
-  const auth = getClientAuth(app);
+  const auth = getAuth(app);
   const currentUser = auth.currentUser;
   
   if (!currentUser) {
     return { data: null, error: 'You must be logged in to personalize your roadmap.', milestone: null };
+  }
+  
+  if (!adminApp) {
+    return {
+        data: null,
+        error: 'The server is not configured for this feature. Please contact support.',
+        milestone: null,
+    };
   }
 
   const validatedFields = personalizeMilestoneSchema.safeParse({
@@ -70,7 +77,8 @@ export async function personalizeMilestoneAction(
 
   } catch (e) {
     console.error(e);
-    return { data: null, error: 'Failed to generate action plan. Please try again.', milestone: milestone };
+    const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred.';
+    return { data: null, error: `Failed to generate action plan: ${errorMessage}`, milestone: milestone };
   }
 }
 

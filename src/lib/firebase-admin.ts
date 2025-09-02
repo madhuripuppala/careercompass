@@ -1,27 +1,31 @@
 
+'use server';
+
 import * as admin from 'firebase-admin';
 
-const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-  : undefined;
-
-let adminApp: admin.app.App;
+let adminApp: admin.app.App | undefined;
 
 if (!admin.apps.length) {
-    if (serviceAccount) {
-        adminApp = admin.initializeApp({
-            credential: admin.credential.cert(serviceAccount),
-        });
-    } else {
-        // Fallback for environments where service account key isn't set
-        // (like local development without full setup)
-        console.warn("Firebase Admin SDK not initialized. Service account key is missing.");
-        // We initialize a default app instance here, but only if one doesn't exist.
-        // This prevents crashes in dev environments.
-        adminApp = admin.initializeApp();
+  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+
+  if (serviceAccountKey) {
+    try {
+      const serviceAccount = JSON.parse(serviceAccountKey);
+      adminApp = admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
+    } catch (e: any) {
+      console.error(
+        'Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY. Please ensure it is a valid JSON string.',
+        e.message
+      );
     }
+  } else {
+    console.warn(
+      'FIREBASE_SERVICE_ACCOUNT_KEY is not set. Firebase Admin SDK will not be initialized. Server-side Firebase features will not work.'
+    );
+  }
 } else {
-  // If apps are already initialized, get the default app.
   adminApp = admin.app();
 }
 
