@@ -7,14 +7,12 @@ import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
 import { getFirestore } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebase-admin';
-import { getAuth } from 'firebase/auth';
-import { app } from '@/lib/firebase';
 
 // --- Personalized Action Plan Action ---
 
 const personalizeMilestoneSchema = z.object({
   milestone: z.string(),
-  userId: z.string(),
+  userId: z.string().optional(), // Make optional as we may not have it
 });
 
 type PersonalizeMilestoneState = {
@@ -27,15 +25,6 @@ export async function personalizeMilestoneAction(
   prevState: PersonalizeMilestoneState,
   formData: FormData
 ): Promise<PersonalizeMilestoneState> {
-  
-  if (!adminApp) {
-    return {
-        data: null,
-        error: 'The server is not configured for this feature. Please contact support.',
-        milestone: null,
-    };
-  }
-
   const validatedFields = personalizeMilestoneSchema.safeParse({
     milestone: formData.get('milestone'),
     userId: formData.get('userId'),
@@ -46,6 +35,19 @@ export async function personalizeMilestoneAction(
   }
   
   const { milestone, userId } = validatedFields.data;
+
+  // This feature requires server-side configuration (Firebase Admin SDK).
+  if (!adminApp) {
+    return {
+        data: null,
+        error: 'This feature is not configured for the server. To enable it, a Firebase Service Account Key must be provided in the environment variables.',
+        milestone: milestone,
+    };
+  }
+  
+  if (!userId) {
+      return { data: null, error: 'You must be logged in to personalize your roadmap.', milestone: milestone };
+  }
 
   try {
     const db = getFirestore(adminApp);
