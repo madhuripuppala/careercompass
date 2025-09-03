@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, UserCredential, sendPasswordResetEmail } from 'firebase/auth';
-import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
 import { app } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -27,30 +26,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
 
-  const handleUserLogin = async (userCredential: UserCredential) => {
-    const user = userCredential.user;
-    const db = getFirestore(app);
-    const userDocRef = doc(db, 'users', user.uid);
-    
-    const docSnap = await getDoc(userDocRef);
-    if (!docSnap.exists()) {
-        try {
-            await setDoc(userDocRef, {
-                displayName: user.displayName || user.email?.split('@')[0],
-                email: user.email,
-                photoURL: user.photoURL,
-                createdAt: new Date(),
-                about: '',
-                stats: {
-                    milestonesPosted: 0,
-                    simulationsCompleted: 0,
-                    studySessionsJoined: 0,
-                }
-            });
-        } catch (error: any) {
-            console.warn("Could not create user document on login:", error.message);
-        }
-    }
+  const handleSuccessfulLogin = () => {
     router.push('/');
   }
 
@@ -59,8 +35,8 @@ export default function LoginPage() {
     setIsLoading(true);
     const auth = getAuth(app);
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      await handleUserLogin(userCredential);
+      await signInWithEmailAndPassword(auth, email, password);
+      handleSuccessfulLogin();
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -77,8 +53,9 @@ export default function LoginPage() {
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
     try {
-      const userCredential = await signInWithPopup(auth, provider);
-      await handleUserLogin(userCredential);
+      // The logic in signup's handleNewUser will take care of creating the doc if it's a first-time Google sign-in.
+      await signInWithPopup(auth, provider);
+      handleSuccessfulLogin();
     } catch (error: any) {
       toast({
         variant: 'destructive',
