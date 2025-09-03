@@ -3,12 +3,11 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { getAuth, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, UserCredential, updateProfile } from 'firebase/auth';
 import { getFirestore, doc, setDoc, getDoc } from "firebase/firestore";
 import { app } from '@/lib/firebase';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -28,19 +27,14 @@ export default function SignupPage() {
     const db = getFirestore(app);
     const userDocRef = doc(db, 'users', user.uid);
     
-    // Check if the user document already exists.
-    // This is crucial for Google Sign-In, which might be used for both sign-up and sign-in.
     const docSnap = await getDoc(userDocRef);
 
     if (!docSnap.exists()) {
-        // Document does not exist, so create it. This is a true new user.
         const displayName = user.displayName || user.email?.split('@')[0] || 'New User';
         try {
-             // Ensure the user's auth profile has a display name
             if (user.displayName !== displayName) {
                 await updateProfile(user, { displayName });
             }
-            // Create the Firestore document
             await setDoc(userDocRef, {
                 displayName: displayName,
                 email: user.email,
@@ -55,7 +49,6 @@ export default function SignupPage() {
             });
         } catch(error) {
             console.error("Error creating user document:", error);
-            // Don't block login if doc creation fails, but show a toast
             toast({
                 variant: 'destructive',
                 title: 'Profile Creation Failed',
@@ -63,7 +56,6 @@ export default function SignupPage() {
             })
         }
     }
-    // If the document exists, do nothing. The user is just logging in.
     router.push('/');
   };
 
@@ -79,7 +71,7 @@ export default function SignupPage() {
         variant: 'destructive',
         title: 'Signup Failed',
         description: error.code === 'auth/email-already-in-use' 
-            ? 'This email is already in use. Please sign in.' 
+            ? 'This email is already in use. Please try another.' 
             : error.message,
       });
     } finally {
@@ -93,7 +85,6 @@ export default function SignupPage() {
     const provider = new GoogleAuthProvider();
     try {
       const userCredential = await signInWithPopup(auth, provider);
-      // handleNewUser is smart enough to handle both new and existing Google users
       await handleNewUser(userCredential);
     } catch (error: any) {
       toast({
@@ -148,14 +139,6 @@ export default function SignupPage() {
             Google
           </Button>
         </CardContent>
-        <CardFooter className="justify-center text-sm">
-          <p>
-            Already have an account?{' '}
-            <Link href="/login" className="font-semibold text-primary hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </CardFooter>
       </Card>
     </div>
   );

@@ -171,7 +171,7 @@ export default function ProfilePage() {
   const handleLogout = async () => {
     const auth = getAuth(app);
     await signOut(auth);
-    router.push('/login');
+    router.push('/signup');
   };
   
   const handleEdit = () => {

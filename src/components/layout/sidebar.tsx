@@ -43,7 +43,7 @@ export function AppSidebar() {
   const handleLogout = async () => {
     const auth = getAuth(app);
     await signOut(auth);
-    router.push('/login');
+    router.push('/signup');
   };
 
   const isLinkActive = (href: string) => {

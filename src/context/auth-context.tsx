@@ -36,10 +36,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     if (loading) return;
 
-    const isAuthPage = pathname === '/login' || pathname === '/signup';
+    const isAuthPage = pathname === '/signup';
 
     if (!user && !isAuthPage) {
-      router.push('/login');
+      router.push('/signup');
     } else if (user && isAuthPage) {
       router.push('/');
     }
@@ -53,7 +53,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     );
   }
   
-  const isAuthPage = pathname === '/login' || pathname === '/signup';
+  const isAuthPage = pathname === '/signup';
   
   if (isAuthPage && !user) {
     return <>{children}</>;
