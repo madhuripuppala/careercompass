@@ -1,18 +1,13 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useAuth } from '@/context/auth-context';
-import { getAuth, signOut, updateProfile, type User } from 'firebase/auth';
-import { app } from '@/lib/firebase';
-import { getFirestore, collection, query, where, onSnapshot, doc, setDoc, DocumentData, getDoc } from 'firebase/firestore';
-import { useToast } from '@/hooks/use-toast';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, LogOut, Edit, Check, X, Award, Briefcase, Users } from 'lucide-react';
+import { Loader2, Award, Briefcase, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { Textarea } from '@/components/ui/textarea';
@@ -72,147 +67,10 @@ function ProfileStats({ stats }: { stats: UserStats }) {
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const router = useRouter();
-  const { toast } = useToast();
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loadingPosts, setLoadingPosts] = useState(true);
-  const [isEditing, setIsEditing] = useState(false);
-  const [displayName, setDisplayName] = useState('');
-  const [about, setAbout] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [userProfile, setUserProfile] = useState<DocumentData | null>(null);
-
-
-  const getUsername = (currentUser: User, profile: DocumentData | null) => {
-    if (!currentUser) return '';
-    return profile?.displayName || currentUser.displayName || currentUser.email?.split('@')[0] || 'User';
-  }
-
-  useEffect(() => {
-    if (user) {
-        const db = getFirestore(app);
-        const userDocRef = doc(db, 'users', user.uid);
-        const unsubscribe = onSnapshot(userDocRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                setUserProfile(data);
-                setDisplayName(data.displayName || user.displayName || '');
-                setAbout(data.about || '');
-            } else {
-                // If doc doesn't exist, we might be in a transient state
-                // or there was an error creating it. Let's create it.
-                getDoc(userDocRef).then(docSnap => {
-                    if (!docSnap.exists()) {
-                        setDoc(userDocRef, {
-                            displayName: user.displayName || user.email?.split('@')[0],
-                            email: user.email,
-                            photoURL: user.photoURL,
-                            createdAt: new Date(),
-                            about: '',
-                            stats: {
-                                milestonesPosted: 0,
-                                simulationsCompleted: 0,
-                                studySessionsJoined: 0,
-                            }
-                        });
-                    }
-                })
-            }
-        }, (error) => {
-            console.error("Error fetching user profile:", error);
-            toast({ variant: 'destructive', title: 'Could not load profile.'});
-            setUserProfile({}); // Escape loading on error
-        });
-        return () => unsubscribe();
-    }
-  }, [user, toast]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    setLoadingPosts(true);
-    const db = getFirestore(app);
-    const q = query(
-      collection(db, 'posts'),
-      where('author.uid', '==', user.uid)
-    );
-
-    const unsubscribe = onSnapshot(
-      q,
-      (querySnapshot) => {
-        const userPosts: Post[] = [];
-        querySnapshot.forEach((doc) => {
-          userPosts.push({ id: doc.id, ...doc.data() } as Post);
-        });
-        
-        userPosts.sort((a, b) => {
-            const dateA = a.timestamp?.toDate() || new Date(0);
-            const dateB = b.timestamp?.toDate() || new Date(0);
-            return dateB.getTime() - dateA.getTime();
-        });
-
-        setPosts(userPosts);
-        setLoadingPosts(false);
-      },
-      (error) => {
-        console.error('Error fetching user posts:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Failed to load your posts.',
-          description: error.message,
-        });
-        setLoadingPosts(false);
-      }
-    );
-
-    return () => unsubscribe();
-  }, [user, toast]);
-
-  const handleLogout = async () => {
-    const auth = getAuth(app);
-    await signOut(auth);
-    router.push('/signup');
-  };
+  const [posts] = useState<Post[]>([]);
+  const [loadingPosts] = useState(false);
   
-  const handleEdit = () => {
-    if (user && userProfile) {
-        setDisplayName(getUsername(user, userProfile));
-        setAbout(userProfile?.about || '');
-        setIsEditing(true);
-    }
-  }
-
-  const handleSaveProfile = async () => {
-    const auth = getAuth(app);
-    if (!user || !auth.currentUser) return;
-
-    setIsSaving(true);
-    const db = getFirestore(app);
-    
-    try {
-      await updateProfile(auth.currentUser, { displayName });
-
-      const userDocRef = doc(db, 'users', user.uid);
-      await setDoc(userDocRef, { displayName, about }, { merge: true });
-
-      toast({
-        title: 'Profile Updated',
-        description: 'Your profile has been successfully updated.',
-      });
-      setIsEditing(false);
-    } catch (error: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Update Failed',
-        description: error.message,
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-  
-
-  if (!user || userProfile === null) {
+  if (!user) {
     return (
         <div className="flex justify-center p-8">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -220,7 +78,7 @@ export default function ProfilePage() {
     )
   }
   
-  const currentUsername = getUsername(user, userProfile);
+  const currentUsername = user.displayName || user.email?.split('@')[0] || 'User';
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -232,59 +90,20 @@ export default function ProfilePage() {
               <AvatarFallback>{currentUsername.charAt(0).toUpperCase()}</AvatarFallback>
             </Avatar>
             <div className="flex-1 text-center sm:text-left">
-              {isEditing ? (
-                <Input 
-                  value={displayName} 
-                  onChange={(e) => setDisplayName(e.target.value)} 
-                  className="text-2xl font-bold"
-                  disabled={isSaving}
-                  placeholder="Your Name"
-                />
-              ) : (
-                <CardTitle className="text-2xl">{currentUsername}</CardTitle>
-              )}
+              <CardTitle className="text-2xl">{currentUsername}</CardTitle>
               <CardDescription>{user.email}</CardDescription>
-            </div>
-            <div className="flex gap-2">
-              {isEditing ? (
-                <>
-                  <Button onClick={handleSaveProfile} disabled={isSaving} size="icon">
-                    {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                  </Button>
-                  <Button variant="ghost" size="icon" onClick={() => setIsEditing(false)} disabled={isSaving}>
-                    <X className="h-4 w-4" />
-                  </Button>
-                </>
-              ) : (
-                <Button variant="outline" onClick={handleEdit}>
-                  <Edit className="mr-2 h-4 w-4" /> Edit Profile
-                </Button>
-              )}
-              <Button variant="outline" onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" /> Sign Out
-              </Button>
             </div>
           </div>
         </CardHeader>
         <CardContent>
             <h3 className="font-semibold text-lg">About Me</h3>
-            {isEditing ? (
-                 <Textarea 
-                  value={about} 
-                  onChange={(e) => setAbout(e.target.value)} 
-                  placeholder="Tell us a little bit about yourself..."
-                  className="mt-2"
-                  disabled={isSaving}
-                />
-            ) : (
-                <p className="mt-2 text-muted-foreground">
-                    {userProfile?.about || "You haven't written an about section yet."}
-                </p>
-            )}
+            <p className="mt-2 text-muted-foreground">
+                This is a guest profile. Sign up to save your progress.
+            </p>
         </CardContent>
       </Card>
       
-      <ProfileStats stats={userProfile?.stats || {}} />
+      <ProfileStats stats={{}} />
 
       <div>
         <h2 className="text-2xl font-bold tracking-tight">My Milestones</h2>

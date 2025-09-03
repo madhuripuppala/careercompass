@@ -1,11 +1,17 @@
 
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { getAuth, onAuthStateChanged, User } from 'firebase/auth';
-import { app } from '@/lib/firebase';
-import { usePathname, useRouter } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
+import { createContext, useContext, ReactNode, useState } from 'react';
+import type { User } from 'firebase/auth';
+
+// Create a mock user for components that expect a user object
+const mockUser = {
+  uid: 'mock-user-id',
+  email: 'guest@example.com',
+  displayName: 'Guest User',
+  photoURL: null,
+} as unknown as User;
+
 
 interface AuthContextType {
   user: User | null;
@@ -13,61 +19,17 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType>({
-  user: null,
-  loading: true,
+  user: mockUser,
+  loading: false,
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const router = useRouter();
-  const pathname = usePathname();
-
-  useEffect(() => {
-    const auth = getAuth(app);
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (loading) return;
-
-    const isAuthPage = pathname === '/signup';
-
-    if (!user && !isAuthPage) {
-      router.push('/signup');
-    } else if (user && isAuthPage) {
-      router.push('/');
-    }
-  }, [user, loading, router, pathname]);
-
-  if (loading) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-  
-  const isAuthPage = pathname === '/signup';
-  
-  if (isAuthPage && !user) {
-    return <>{children}</>;
-  }
-
-  if (!isAuthPage && user) {
-     return <AuthContext.Provider value={{ user, loading }}>{children}</AuthContext.Provider>;
-  }
-  
+  // The provider now simply passes a mock user and a 'false' loading state.
   return (
-      <div className="flex h-screen w-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
+      <AuthContext.Provider value={{ user: mockUser, loading: false }}>
+          {children}
+      </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => useContext(AuthContext);
