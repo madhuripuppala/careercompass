@@ -1,43 +1,40 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Users can read and write to their own profile document.
+
+    // Helper functions
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // USERS: Users can only read/write their own data.
     match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      // Allow creation of user doc for new users
-      allow create: if request.auth != null;
-    }
-
-    // Anyone can read posts and their notes. Authenticated users can create/update.
-    match /posts/{postId} {
-      allow get, list: if true;
-      allow create: if request.auth != null;
-      // Allow cheering (updating cheers count and cheeredBy array)
-      allow update: if request.auth != null && ('cheers' in request.resource.data);
-
-      // Rules for the notes subcollection
-      match /notes/{noteId} {
-        allow get, list: if true;
-        allow create: if request.auth != null;
-      }
-    }
-
-    // Anyone can read meetups. Authenticated users can create them.
-    match /meetups/{meetupId} {
-      allow get, list: if true;
-      allow create: if request.auth != null;
+      allow read, write: if isOwner(userId);
     }
     
-    // Anyone can read study rooms. Authenticated users can create/join.
+    // POSTS: Anyone can read. Authenticated users can create/update their own.
+    match /posts/{postId} {
+      allow get, list: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && resource.data.author.uid == request.auth.uid;
+      
+      // NOTES on Posts
+      match /notes/{noteId} {
+        allow get, list: if true;
+        allow create: if isAuthenticated();
+      }
+    }
+    
+    // STUDY ROOMS: Anyone can read. Authenticated users can create/update.
     match /studyRooms/{roomId} {
         allow get, list: if true;
-        allow create: if request.auth != null;
-        // Allow joining a room (incrementing members) if it's not full
-        allow update: if request.auth != null 
-                      && request.resource.data.members <= resource.data.capacity
-                      && request.resource.data.members == resource.data.members + 1;
+        allow create, update: if isAuthenticated();
     }
   }
 }

@@ -31,7 +31,6 @@ const menuItems = [
   { href: '/roadmap', label: 'My Roadmap', icon: MapIcon },
   { href: '/simulation', label: 'Day in a Life', icon: Briefcase },
   { href: '/study-room', label: 'Study Room', icon: Book },
-  { href: '/meetups', label: 'Meetups', icon: Calendar },
 ];
 
 export function AppSidebar() {
