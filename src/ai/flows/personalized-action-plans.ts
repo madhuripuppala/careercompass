@@ -21,7 +21,7 @@ export type GenerateActionPlanInput = z.infer<typeof GenerateActionPlanInputSche
 
 const LearningResourceSchema = z.object({
   title: z.string().describe("The title of the learning resource."),
-  type: z.enum(['Video', 'Article', 'Course', 'Book']).describe("The type of resource."),
+  type: z.enum(['Video', 'Article', 'Course', 'Book', 'Podcast', 'Newsletter']).describe("The type of resource."),
   url: z.string().url().describe("A relevant URL for the resource."),
   thumbnailUrl: z.string().url().optional().describe("A URL for a relevant thumbnail image, especially for videos. For video resources, you **must** provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not provide a thumbnail if you cannot find a valid one. For other resource types, you can omit the thumbnail field."),
 });
@@ -29,10 +29,10 @@ const LearningResourceSchema = z.object({
 const GenerateActionPlanOutputSchema = z.object({
   actionPlan: z
     .array(z.string())
-    .describe('A list of actionable sub-tasks tailored to the user.'),
+    .describe('A list of granular, actionable sub-tasks tailored to the user. Each primary task should be broken down into 2-3 smaller steps.'),
   learningResources: z
     .array(LearningResourceSchema)
-    .describe('A list of **exactly 5** recommended learning resources: 2 YouTube Videos, 1 Article/Blog, 1 Book, and 1 Online Course.'),
+    .describe('A list of **exactly 7** recommended learning resources: 2 YouTube Videos, 2 Articles/Blogs, 1 Book, 1 Online Course, and 1 relevant Podcast or Newsletter.'),
 });
 export type GenerateActionPlanOutput = z.infer<typeof GenerateActionPlanOutputSchema>;
 
@@ -47,12 +47,13 @@ const prompt = ai.definePrompt({
   prompt: `You are a career advisor helping students break down large milestones into actionable steps and finding them high-quality, current, and relevant learning resources.
 
   Based on the user's profile and the selected milestone, generate:
-  1. A list of specific, actionable sub-tasks.
-  2. A curated list of **exactly 5 learning resources**, distributed as follows:
+  1. A list of specific, granular sub-tasks. Break down larger action items into smaller, more manageable steps to make it easy for the student to start.
+  2. A curated list of **exactly 7 learning resources**, distributed as follows:
      - 2 YouTube Videos
-     - 1 Article or Blog Post
+     - 2 Articles or Blog Posts
      - 1 Book
      - 1 Online Course
+     - 1 Podcast or Newsletter
 
   **Resource Quality Guidelines:**
   - Prioritize resources published in the last 2-3 years to ensure they are current.

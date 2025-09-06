@@ -6,7 +6,7 @@ import { useFormStatus } from 'react-dom';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2, Wand2, Youtube, GraduationCap, FileText, Link as LinkIcon } from 'lucide-react';
+import { Check, Loader2, Wand2, Youtube, GraduationCap, FileText, Link as LinkIcon, Podcast, Rss } from 'lucide-react';
 import { careers, getCareerById } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -39,6 +39,10 @@ const getIconForResourceType = (type: string) => {
             return <FileText className="h-5 w-5 text-green-500" />;
         case 'Book':
             return <GraduationCap className="h-5 w-5 text-purple-500" />;
+        case 'Podcast':
+            return <Podcast className="h-5 w-5 text-orange-500" />;
+        case 'Newsletter':
+            return <Rss className="h-5 w-5 text-sky-500" />;
         default:
             return <LinkIcon className="h-5 w-5 text-gray-500" />;
     }
