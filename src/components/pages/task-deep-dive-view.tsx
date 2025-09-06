@@ -1,7 +1,7 @@
 
 import { deepDiveOnTask } from "@/ai/flows/deep-dive-flow";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { Check, Link as LinkIcon, Youtube, FileText, Tool, Book } from 'lucide-react';
+import { Check, Link as LinkIcon, Youtube, FileText, Wrench, Book } from 'lucide-react';
 import { Skeleton } from "../ui/skeleton";
 
 const getIconForResourceType = (type: string) => {
@@ -11,7 +11,7 @@ const getIconForResourceType = (type: string) => {
         case 'Article':
             return <FileText className="h-5 w-5 text-green-500" />;
         case 'Tool':
-            return <Tool className="h-5 w-5 text-blue-500" />;
+            return <Wrench className="h-5 w-5 text-blue-500" />;
         case 'Documentation':
             return <Book className="h-5 w-5 text-purple-500" />;
         case 'Example':
@@ -73,7 +73,7 @@ export async function TaskDeepDiveView({ task }: { task: string }) {
         <p className="text-sm font-medium text-primary">Deep Dive</p>
         <h1 className="text-3xl font-bold tracking-tight">{task}</h1>
         <p className="mt-2 text-muted-foreground">
-          Estimated time to complete: <strong>{result.timeEstimate}</strong>
+          Estimated time to complete: strong>{result.timeEstimate}</strong>
         </p>
       </div>
 
