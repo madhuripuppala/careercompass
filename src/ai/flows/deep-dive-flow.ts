@@ -40,15 +40,17 @@ const prompt = ai.definePrompt({
   name: 'deepDiveOnTaskPrompt',
   input: {schema: DeepDiveOnTaskInputSchema},
   output: {schema: DeepDiveOnTaskOutputSchema},
-  prompt: `You are an expert project manager and career coach. Your task is to take a single, high-level task and break it down into a detailed, step-by-step action plan for a student.
+  prompt: `You are an expert project manager and career coach. Your goal is to take a single, high-level task and break it down into a detailed, step-by-step action plan for a student.
 
-User Profile: {{{userProfile}}}
-Task to Deep Dive into: "{{{task}}}"
+Analyze the request based on the user's context:
+- **User's Current Situation:** They are a student described as: "{{{userProfile}}}"
+- **User's Goal:** To complete the task: "{{{task}}}"
+- **Potential Obstacles:** As a student, they may have limited prior knowledge or experience.
 
-Based on this, generate the following:
-1.  **Sub-Tasks**: A list of small, concrete, and sequential steps that the student can follow.
+Based on this analysis, generate the following:
+1.  **Sub-Tasks**: A list of small, concrete, and sequential steps. Assume the user may be new to this area, so break things down clearly to overcome potential knowledge gaps.
 2.  **Time Estimate**: A realistic estimation of how long it would take an average student to complete this task.
-3.  **Resources**: A short, curated list of 2-3 high-quality, directly relevant resources (articles, tools, documentation) that would help complete this specific task.`,
+3.  **Resources**: A short, curated list of 2-3 high-quality, directly relevant resources (articles, tools, documentation) that would help overcome the initial learning curve.`,
 });
 
 const deepDiveOnTaskFlow = ai.defineFlow(

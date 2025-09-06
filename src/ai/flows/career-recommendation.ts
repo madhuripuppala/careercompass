@@ -36,20 +36,17 @@ const prompt = ai.definePrompt({
   name: 'recommendCareerPrompt',
   input: {schema: RecommendCareerInputSchema},
   output: {schema: RecommendCareerOutputSchema},
-  prompt: `You are a career advisor. Your task is to recommend a single, best-fit career for a student based on their answers to a discovery quiz.
+  prompt: `You are an expert career advisor. Your goal is to recommend a single, best-fit career for a student based on their answers to a discovery quiz.
 
-Analyze the user's skills, work style, problem-solving approach, and personal passion.
-
-User's Answers:
-- Skills: {{{skills}}}
-- Work Style: {{{workStyle}}}
-- Problem-Solving Style: {{{problemSolving}}}
-- What they are passionate about: "{{{passion}}}"
+Analyze the user's profile using the following framework:
+- **Current Situation (Skills):** {{{skills}}}
+- **Preferences/Values (Work & Problem-Solving Style):** They prefer a "{{{workStyle}}}" work style and a "{{{problemSolving}}}" approach to problems.
+- **Goals/Objectives (Passion):** They are passionate about "{{{passion}}}".
 
 Available career paths to choose from:
 ${JSON.stringify(availableCareers, null, 2)}
 
-Based on the user's profile, select the most suitable career ID from the list above. Only return the 'careerId'.`,
+Based on a holistic analysis of the user's profile, select the most suitable career ID from the list above. Only return the 'careerId'.`,
 });
 
 const recommendCareerFlow = ai.defineFlow(

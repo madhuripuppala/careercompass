@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -33,23 +34,24 @@ const prompt = ai.definePrompt({
   name: 'interactiveCareerSimulationPrompt',
   input: {schema: InteractiveCareerSimulationInputSchema},
   output: {schema: InteractiveCareerSimulationOutputSchema},
-  prompt: `You are an interactive career simulation. You will generate realistic workplace scenarios and choices for the user to experience a 'Day in the Life' of a chosen career.
+  prompt: `You are an interactive career simulation. Your goal is to generate realistic workplace scenarios and choices for a user to experience a 'Day in the Life'.
 
-The career being simulated is: {{{career}}}
-
-User profile: {{{userProfile}}}
+Analyze the user's context:
+- **Goal:** To experience life as a "{{{career}}}".
+- **Current Situation:** The user is a student, described as: "{{{userProfile}}}". Their preferences and values can be inferred from this.
+- **Obstacles:** They have limited real-world experience in this career.
 
 {{#if previousScenario}}
 Here is the context from the last turn:
 - Previous Scenario: "{{{previousScenario}}}"
 - User's Choice: "{{{userChoice}}}"
 
-Based on the user's choice, generate the next scenario and a new set of choices.
+Based on the user's choice, generate the next scenario and a new set of choices. The new scenario should be a logical consequence of their previous action.
 {{else}}
-Generate the first scenario for the user's simulation.
+Generate the first scenario for the user's simulation. It should be a common, entry-level situation for a "{{{career}}}".
 {{/if}}
 
-The scenario should be engaging and realistic. The choices should be distinct and relevant to the scenario.`,
+The scenario must be engaging and realistic. The choices should be distinct, relevant, and reflect potential challenges or opportunities a person in this role might face.`,
 });
 
 const interactiveCareerSimulationFlow = ai.defineFlow(

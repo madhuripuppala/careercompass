@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -44,26 +45,29 @@ const prompt = ai.definePrompt({
   name: 'generateActionPlanPrompt',
   input: {schema: GenerateActionPlanInputSchema},
   output: {schema: GenerateActionPlanOutputSchema},
-  prompt: `You are a career advisor helping students break down large milestones into actionable steps and finding them high-quality, current, and relevant learning resources.
+  prompt: `You are a career advisor. Your goal is to create a personalized action plan for a student.
 
-  Based on the user's profile and the selected milestone, generate:
-  1. A list of specific, granular sub-tasks. Break down larger action items into smaller, more manageable steps to make it easy for the student to start.
-  2. A curated list of **exactly 7 learning resources**, distributed as follows:
-     - 2 YouTube Videos
-     - 2 Articles or Blog Posts
-     - 1 Book
-     - 1 Online Course
-     - 1 Podcast or Newsletter
+Analyze the user's request based on the following framework:
+- **Goal/Objective:** Achieve the milestone: "{{{milestone}}}"
+- **Current Situation:** The user is a student, described as: "{{{userProfile}}}"
+- **Preferences/Values:** As a student, they likely value clear, actionable steps and high-quality, accessible learning materials.
+- **Potential Obstacles:** They may have limited experience, making the milestone seem daunting.
 
-  **Resource Quality Guidelines:**
-  - Prioritize resources published in the last 2-3 years to ensure they are current.
-  - Choose content from reputable, well-known creators or institutions.
-  - For YouTube videos, suggest popular ones with high engagement, which indicates quality and availability.
-  - Provide direct, valid, and publicly accessible URLs for all resources.
-  - For video resources, you **must** provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not suggest a video if you cannot find a valid thumbnail for it.
+Based on this analysis, generate:
+1.  **Action Plan**: A list of specific, granular sub-tasks. Break down larger action items into smaller, more manageable steps to reduce obstacles and make it easy for the student to start.
+2.  **Learning Resources**: A curated list of **exactly 7 learning resources**, distributed as follows:
+    - 2 YouTube Videos
+    - 2 Articles or Blog Posts
+    - 1 Book
+    - 1 Online Course
+    - 1 Podcast or Newsletter
 
-  User Profile: {{{userProfile}}}
-  Milestone: {{{milestone}}}
+**Resource Quality Guidelines:**
+- Prioritize resources published in the last 2-3 years to ensure they are current.
+- Choose content from reputable, well-known creators or institutions.
+- For YouTube videos, suggest popular ones with high engagement, which indicates quality and availability.
+- Provide direct, valid, and publicly accessible URLs for all resources.
+- For video resources, you **must** provide a valid 'thumbnailUrl'. A standard YouTube format is 'https://img.youtube.com/vi/<VIDEO_ID>/hqdefault.jpg'. Do not suggest a video if you cannot find a valid thumbnail for it.
   `,
   config: {
     safetySettings: [
