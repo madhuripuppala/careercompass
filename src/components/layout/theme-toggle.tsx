@@ -24,22 +24,9 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-     // To prevent hydration mismatch, we render a placeholder that has the same structure
-     // as the real component, but it's not interactive.
-    if (state === 'collapsed') {
-       return (
-         <Button variant="ghost" size="icon" disabled>
-           <Sun className="h-[1.2rem] w-[1.2rem]" />
-         </Button>
-       )
-    }
-    return (
-        <div className="grid w-full grid-cols-3 gap-1 rounded-md border p-1">
-            <Button variant="ghost" size="sm" disabled><Sun className="h-4 w-4 mr-2" /> Light</Button>
-            <Button variant="ghost" size="sm" disabled><Moon className="h-4 w-4 mr-2" /> Dark</Button>
-            <Button variant="ghost" size="sm" disabled><Monitor className="h-4 w-4 mr-2" /> System</Button>
-        </div>
-    )
+    // To prevent hydration mismatch, we render nothing on the server and
+    // during the initial client render. The component will render once mounted.
+    return null;
   }
 
   if (state === 'collapsed') {
