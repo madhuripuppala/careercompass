@@ -6,12 +6,13 @@ import { useFormStatus } from 'react-dom';
 import { personalizeMilestoneAction } from '@/lib/actions';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
-import { Check, Loader2, Wand2, Youtube, GraduationCap, FileText, Link as LinkIcon, Podcast, Rss } from 'lucide-react';
+import { Check, Loader2, Wand2, Youtube, GraduationCap, FileText, Link as LinkIcon, Podcast, Rss, ArrowRight } from 'lucide-react';
 import { careers, getCareerById } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import { ImageWithFallback } from '../ui/image-with-fallback';
+import Link from 'next/link';
 
 const initialState = {
   data: null,
@@ -87,11 +88,18 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
                     <CardTitle className="text-lg">Your Personalized Action Plan</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <ul className="space-y-2">
+                    <ul className="space-y-1">
                       {state.data.actionPlan.map((step, index) => (
-                        <li key={index} className="flex items-start gap-3">
-                          <Check className="h-5 w-5 mt-0.5 text-green-500 flex-shrink-0" />
-                          <span>{step}</span>
+                        <li key={index} className="flex items-center justify-between gap-3 group">
+                          <div className="flex items-start gap-3">
+                            <Check className="h-5 w-5 mt-0.5 text-green-500 flex-shrink-0" />
+                            <span>{step}</span>
+                          </div>
+                          <Link href={`/deep-dive?task=${encodeURIComponent(step)}`} passHref>
+                            <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity">
+                              Deep Dive <ArrowRight className="ml-2 h-4 w-4" />
+                            </Button>
+                          </Link>
                         </li>
                       ))}
                     </ul>
