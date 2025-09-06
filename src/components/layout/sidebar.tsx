@@ -45,7 +45,7 @@ export function AppSidebar() {
   };
   
   const getUsername = () => {
-    if (!user) return '';
+    if (!user) return 'Guest';
     if (user.displayName) return user.displayName;
     return user.email?.split('@')[0] || 'User';
   }
@@ -84,7 +84,7 @@ export function AppSidebar() {
             <Link href="/profile" className="flex items-center gap-2 overflow-hidden">
                  <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || undefined} />
-                    <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{getUsername().charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col truncate group-data-[collapsible=icon]:hidden">
                     <span className="font-semibold">{getUsername()}</span>

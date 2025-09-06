@@ -1,16 +1,16 @@
 
 'use client';
 
-import { createContext, useContext, ReactNode, useState } from 'react';
+import { createContext, useContext, ReactNode } from 'react';
 import type { User } from 'firebase/auth';
 
-// Create a mock user for components that expect a user object
+// Create a mock user that components can use without a real login.
 const mockUser = {
-  uid: 'mock-user-id',
+  uid: 'guest-user-id',
   email: 'guest@example.com',
   displayName: 'Guest User',
   photoURL: null,
-} as unknown as User;
+} as User;
 
 
 interface AuthContextType {
@@ -18,13 +18,15 @@ interface AuthContextType {
   loading: boolean;
 }
 
+// The context now provides the mock user by default.
 const AuthContext = createContext<AuthContextType>({
   user: mockUser,
   loading: false,
 });
 
+// The AuthProvider is now a simple wrapper that provides the mock user context.
+// All Firebase logic has been removed.
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  // The provider now simply passes a mock user and a 'false' loading state.
   return (
       <AuthContext.Provider value={{ user: mockUser, loading: false }}>
           {children}

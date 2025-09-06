@@ -5,12 +5,9 @@ import { useState } from 'react';
 import { useAuth } from '@/context/auth-context';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Loader2, Award, Briefcase, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
-import { Textarea } from '@/components/ui/textarea';
 
 type Post = {
   id: string;
@@ -78,7 +75,7 @@ export default function ProfilePage() {
     )
   }
   
-  const currentUsername = user.displayName || user.email?.split('@')[0] || 'User';
+  const currentUsername = user.displayName || 'Guest User';
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -98,7 +95,7 @@ export default function ProfilePage() {
         <CardContent>
             <h3 className="font-semibold text-lg">About Me</h3>
             <p className="mt-2 text-muted-foreground">
-                This is a guest profile. Sign up to save your progress.
+                This is a guest profile. Explore the app's features!
             </p>
         </CardContent>
       </Card>
@@ -116,7 +113,7 @@ export default function ProfilePage() {
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
         ) : posts.length === 0 ? (
-          <p className="text-center text-muted-foreground py-10">You haven&apos;t posted any milestones yet.</p>
+          <p className="text-center text-muted-foreground py-10">No milestones have been posted yet.</p>
         ) : (
           posts.map((post) => (
             <Card key={post.id}>

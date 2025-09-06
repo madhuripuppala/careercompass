@@ -4,6 +4,7 @@
 import { AppSidebar } from '@/components/layout/sidebar';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
+import { AuthProvider } from '@/context/auth-context';
 
 const getTitle = (pathname: string): string => {
     if (pathname === '/') return 'Milestone Feed';
@@ -24,15 +25,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const title = getTitle(pathname);
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-[57px] items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-sm">
-          <SidebarTrigger className="md:hidden" />
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        </header>
-        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <AuthProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>
+          <header className="sticky top-0 z-10 flex h-[57px] items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-sm">
+            <SidebarTrigger className="md:hidden" />
+            <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          </header>
+          <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        </SidebarInset>
+      </SidebarProvider>
+    </AuthProvider>
   );
 }
