@@ -17,17 +17,6 @@ import { useSidebar } from "../ui/sidebar"
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const { state } = useSidebar();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    // To prevent hydration mismatch, we render nothing on the server and
-    // during the initial client render. The component will render once mounted.
-    return null;
-  }
 
   if (state === 'collapsed') {
     return (
