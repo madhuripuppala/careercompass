@@ -45,37 +45,37 @@ export default function CareersPage({ searchParams }: CareersPageProps) {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {displayedMentors.map((mentor) => (
-          <Card key={mentor.id} className="relative flex flex-col overflow-hidden transition-transform hover:scale-105 hover:shadow-lg">
-             {recommendedId === mentor.id && (
-               <Badge className="absolute top-4 right-4">Recommended</Badge>
-             )}
-            <CardHeader className="p-6">
-               <div className="flex items-center gap-4">
-                 <Avatar className="h-20 w-20 border-2 border-primary">
-                    <AvatarImage src={getAvatarUrl(mentor.id)} data-ai-hint="professional portrait" />
-                    <AvatarFallback>{mentor.profile.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <CardTitle className="text-xl">{mentor.profile.name}</CardTitle>
-                    <CardDescription>{mentor.title}</CardDescription>
-                  </div>
-               </div>
-            </CardHeader>
-            <CardContent className="flex-1 px-6">
-                <div className="flex items-center text-sm text-muted-foreground">
-                  <Briefcase className="mr-2 h-4 w-4" />
-                  <span>{mentor.profile.title} at <strong>{mentor.profile.company}</strong></span>
+          <Link key={mentor.id} href={`/careers/${mentor.id}`} className="block transition-transform hover:scale-105 hover:shadow-lg rounded-lg">
+            <Card className="relative flex h-full flex-col overflow-hidden">
+              {recommendedId === mentor.id && (
+                <Badge className="absolute top-4 right-4 z-10">Recommended</Badge>
+              )}
+              <CardHeader className="p-6">
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-20 w-20 border-2 border-primary">
+                      <AvatarImage src={getAvatarUrl(mentor.id)} data-ai-hint="professional portrait" />
+                      <AvatarFallback>{mentor.profile.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <CardTitle className="text-xl">{mentor.profile.name}</CardTitle>
+                      <CardDescription>{mentor.title}</CardDescription>
+                    </div>
                 </div>
-                <p className="mt-4 text-sm">{mentor.description}</p>
-            </CardContent>
-            <CardFooter className="p-6 pt-0">
-              <Link href={`/careers/${mentor.id}`} className="w-full">
-                <Button className="w-full">
-                  View Timeline <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-            </CardFooter>
-          </Card>
+              </CardHeader>
+              <CardContent className="flex-1 px-6">
+                  <div className="flex items-center text-sm text-muted-foreground">
+                    <Briefcase className="mr-2 h-4 w-4" />
+                    <span>{mentor.profile.title} at <strong>{mentor.profile.company}</strong></span>
+                  </div>
+                  <p className="mt-4 text-sm">{mentor.description}</p>
+              </CardContent>
+              <CardFooter className="p-6 pt-0">
+                  <div className="flex w-full items-center text-sm font-medium text-primary">
+                    View Timeline <ArrowRight className="ml-2 h-4 w-4" />
+                  </div>
+              </CardFooter>
+            </Card>
+          </Link>
         ))}
       </div>
     </div>
