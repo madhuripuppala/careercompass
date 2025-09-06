@@ -73,7 +73,7 @@ export async function TaskDeepDiveView({ task }: { task: string }) {
         <p className="text-sm font-medium text-primary">Deep Dive</p>
         <h1 className="text-3xl font-bold tracking-tight">{task}</h1>
         <p className="mt-2 text-muted-foreground">
-          Estimated time to complete: strong>{result.timeEstimate}</strong>
+          Estimated time to complete: <strong>{result.timeEstimate}</strong>
         </p>
       </div>
 
