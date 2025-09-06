@@ -6,9 +6,9 @@ export default function QuizPage() {
     <div className="mx-auto max-w-2xl">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Discover Your Perfect Career</CardTitle>
+          <CardTitle className="text-2xl">Career Discovery</CardTitle>
           <CardDescription>
-            Answer a few questions about your interests and work style to find career paths that suit you.
+            Answer a few questions about yourself to find career paths that suit you.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -4,42 +4,36 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, ArrowRight, Loader2, Wand2 } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
-import { recommendCareer } from '@/ai/flows/career-recommendation';
 import { useToast } from '@/hooks/use-toast';
 
 const questions = [
   {
-    id: 'skills',
-    text: 'What are your key skills? (e.g., Python, Figma, Public Speaking)',
+    id: 'goals',
+    text: 'What are your primary career goals? (Your Objectives)',
     type: 'textarea',
+    placeholder: 'e.g., "Find a stable job in tech," "Start my own business," "Find a career that allows for creative expression and travel."'
   },
   {
-    id: 'workStyle',
-    text: 'What kind of work environment do you prefer?',
-    options: [
-      { value: 'collaborative', label: 'A collaborative team setting' },
-      { value: 'independent', label: 'Working independently on focused tasks' },
-      { value: 'hybrid', label: 'A mix of both' },
-    ],
-  },
-  {
-    id: 'problemSolving',
-    text: 'How do you like to solve problems?',
-    options: [
-      { value: 'logical', label: 'With logic and structured thinking' },
-      { value: 'creative', label: 'With creative and out-of-the-box ideas' },
-      { value: 'data-driven', label: 'By looking at data and evidence' },
-    ],
-  },
-  {
-    id: 'passion',
-    text: 'What are you passionate about? Describe what truly excites you.',
+    id: 'situation',
+    text: 'Describe your current situation. (Skills, Resources, Constraints)',
     type: 'textarea',
+    placeholder: 'e.g., "I\'m a computer science student with strong Python skills but limited real-world project experience. I can dedicate about 10 hours a week to learning."'
+  },
+  {
+    id: 'preferences',
+    text: 'What are your preferences and values in a work environment?',
+    type: 'textarea',
+    placeholder: 'e.g., "I prefer collaborative, fast-paced environments. I am motivated by personal growth and making an impact. A healthy work-life balance is important to me."'
+  },
+  {
+    id: 'obstacles',
+    text: 'What are your biggest obstacles or challenges right now?',
+    type: 'textarea',
+    placeholder: 'e.g., "I\'m not sure which career path to choose," "I lack confidence in my skills," "I have a hard time staying motivated when learning on my own."'
   },
 ];
 
@@ -67,33 +61,17 @@ export function DiscoveryQuiz() {
   };
   
   const handleSubmit = () => {
-    startTransition(async () => {
-        try {
-            const result = await recommendCareer({
-                skills: answers.skills || '',
-                workStyle: answers.workStyle || '',
-                problemSolving: answers.problemSolving || '',
-                passion: answers.passion || ''
-            });
-
-            if (result.careerId) {
-                router.push(`/careers?recommendation=${result.careerId}`);
-            } else {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Recommendation Error',
-                    description: 'The AI could not determine a career. Please try again.',
-                });
-            }
-        } catch (error) {
-            console.error("Error recommending career:", error);
-            toast({
-                variant: 'destructive',
-                title: 'AI Error',
-                description: 'There was an error generating your career recommendation. Please try again later.',
-            });
-        }
-    })
+    startTransition(() => {
+        // For now, we will just log the answers to the console.
+        // We can wire this up to the AI recommendation in the next step.
+        console.log("Quiz Answers:", answers);
+        toast({
+            title: "Quiz Submitted!",
+            description: "Your answers have been captured. The AI recommendation logic will be connected next.",
+        });
+        // You would typically redirect here, e.g.:
+        // router.push(`/careers?recommendation=...`);
+    });
   }
 
   const currentQuestion = questions[step];
@@ -109,33 +87,13 @@ export function DiscoveryQuiz() {
 
       <div className="min-h-[12rem]">
         <h3 className="font-semibold text-lg">{currentQuestion.text}</h3>
-        {currentQuestion.type === 'textarea' ? (
-          <Textarea
-            value={answers[currentQuestion.id] || ''}
-            onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
-            placeholder={currentQuestion.id === 'skills' 
-              ? "e.g., JavaScript, React, Node.js, SQL..."
-              : "e.g., I love solving complex puzzles, telling stories through video games, or organizing events..."
-            }
-            className="mt-4"
-            rows={5}
-          />
-        ) : (
-          <RadioGroup
-            value={answers[currentQuestion.id]}
-            onValueChange={(value) => handleAnswerChange(currentQuestion.id, value)}
-            className="mt-4 space-y-3"
-          >
-            {currentQuestion.options?.map((option) => (
-              <div key={option.value} className="flex items-center space-x-3">
-                <RadioGroupItem value={option.value} id={`${currentQuestion.id}-${option.value}`} />
-                <Label htmlFor={`${currentQuestion.id}-${option.value}`} className="font-normal">
-                  {option.label}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        )}
+        <Textarea
+          value={answers[currentQuestion.id] || ''}
+          onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
+          placeholder={currentQuestion.placeholder}
+          className="mt-4"
+          rows={5}
+        />
       </div>
 
       <div className="flex justify-between items-center">
