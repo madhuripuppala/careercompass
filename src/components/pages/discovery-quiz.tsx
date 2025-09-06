@@ -9,7 +9,10 @@ import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, ArrowRight, Loader2, Wand2 } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { recommendCareer } from '@/ai/flows/career-recommendation';
+import { generateInspiration, type GenerateInspirationOutput } from '@/ai/flows/generate-inspiration-flow';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Badge } from '../ui/badge';
 
 const questions = [
   {
@@ -43,6 +46,7 @@ export function DiscoveryQuiz() {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
+  const [inspiration, setInspiration] = useState<GenerateInspirationOutput | null>(null);
   const { toast } = useToast();
 
   const handleNext = () => {
@@ -63,29 +67,30 @@ export function DiscoveryQuiz() {
   
   const handleSubmit = () => {
     startTransition(async () => {
+        setInspiration(null);
         try {
-            const result = await recommendCareer({
+            const result = await generateInspiration({
                 goals: answers.goals || '',
                 situation: answers.situation || '',
                 preferences: answers.preferences || '',
                 obstacles: answers.obstacles || '',
             });
 
-            if (result.careerId) {
+            if (result) {
                  toast({
-                    title: "Recommendation Found!",
-                    description: "Redirecting you to your recommended career path...",
+                    title: "Inspiration Found!",
+                    description: "Here is a profile to inspire your journey.",
                 });
-                router.push(`/careers?recommendation=${result.careerId}`);
+                setInspiration(result);
             } else {
-                throw new Error("The AI did not return a career recommendation.");
+                throw new Error("The AI did not return an inspiration profile.");
             }
         } catch (error: any) {
             console.error(error);
             toast({
                 variant: 'destructive',
-                title: "AI Recommendation Failed",
-                description: error.message || "There was an issue getting your recommendation. Please try again.",
+                title: "AI Generation Failed",
+                description: error.message || "There was an issue getting your inspiration. Please try again.",
             });
         }
     });
@@ -97,39 +102,100 @@ export function DiscoveryQuiz() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <Label>Progress</Label>
-        <Progress value={progress} className="mt-2" />
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">Career Discovery</CardTitle>
+          <CardDescription>
+            Answer a few questions about yourself to find career paths that suit you.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+           <div className="space-y-8">
+              <div>
+                <Label>Progress</Label>
+                <Progress value={progress} className="mt-2" />
+              </div>
 
-      <div className="min-h-[12rem]">
-        <h3 className="font-semibold text-lg">{currentQuestion.text}</h3>
-        <Textarea
-          value={answers[currentQuestion.id] || ''}
-          onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
-          placeholder={currentQuestion.placeholder}
-          className="mt-4"
-          rows={5}
-        />
-      </div>
+              <div className="min-h-[12rem]">
+                <h3 className="font-semibold text-lg">{currentQuestion.text}</h3>
+                <Textarea
+                  value={answers[currentQuestion.id] || ''}
+                  onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
+                  placeholder={currentQuestion.placeholder}
+                  className="mt-4"
+                  rows={5}
+                />
+              </div>
 
-      <div className="flex justify-between items-center">
-        <Button variant="outline" onClick={handleBack} disabled={step === 0 || isPending}>
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back
-        </Button>
-        
-        {isFinalStep ? (
-           <Button onClick={handleSubmit} disabled={isPending || !answers[currentQuestion.id]}>
-             {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-             Get My AI Recommendation
-           </Button>
-        ) : (
-            <Button onClick={handleNext} disabled={!answers[currentQuestion.id]}>
-             Next
-             <ArrowRight className="ml-2 h-4 w-4" />
-           </Button>
-        )}
-      </div>
+              <div className="flex justify-between items-center">
+                <Button variant="outline" onClick={handleBack} disabled={step === 0 || isPending}>
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Back
+                </Button>
+                
+                {isFinalStep ? (
+                   <Button onClick={handleSubmit} disabled={isPending || !answers[currentQuestion.id]}>
+                     {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
+                     Find My Inspiration
+                   </Button>
+                ) : (
+                    <Button onClick={handleNext} disabled={!answers[currentQuestion.id]}>
+                     Next
+                     <ArrowRight className="ml-2 h-4 w-4" />
+                   </Button>
+                )}
+              </div>
+            </div>
+        </CardContent>
+      </Card>
+      
+      {isPending && !inspiration && (
+        <div className="flex flex-col items-center justify-center text-center p-8 text-muted-foreground">
+          <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+          <p className="font-semibold">Generating your personalized inspiration...</p>
+          <p>This may take a moment.</p>
+        </div>
+      )}
+
+      {inspiration && (
+        <Card className="animate-in fade-in-50">
+          <CardHeader>
+             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
+                <Avatar className="h-24 w-24 border-2 border-primary">
+                    <AvatarImage src={`https://picsum.photos/seed/${inspiration.name.split(' ')[0]}/128/128`} data-ai-hint="professional portrait" />
+                    <AvatarFallback>{inspiration.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                    <CardTitle className="text-2xl">{inspiration.name}</CardTitle>
+                    <CardDescription>{inspiration.careerSummary}</CardDescription>
+                </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div>
+              <h3 className="font-semibold text-lg mb-2">Backstory</h3>
+              <p className="text-muted-foreground whitespace-pre-wrap">{inspiration.backstory}</p>
+            </div>
+             <div>
+              <h3 className="font-semibold text-lg mb-2">Career Journey</h3>
+              <p className="text-muted-foreground whitespace-pre-wrap">{inspiration.journey}</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-lg mb-2">Key Advice For You</h3>
+              <div className="rounded-md border bg-muted p-4">
+                <p className="font-medium text-foreground/90 whitespace-pre-wrap">{inspiration.advice}</p>
+              </div>
+            </div>
+             <div>
+              <h3 className="font-semibold text-lg mb-2">Keywords</h3>
+              <div className="flex flex-wrap gap-2">
+                {inspiration.keywords.map(keyword => (
+                  <Badge key={keyword} variant="secondary">{keyword}</Badge>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
