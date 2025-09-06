@@ -14,14 +14,9 @@ import { useToast } from '@/hooks/use-toast';
 
 const questions = [
   {
-    id: 'interest',
-    text: 'Which of these areas sounds most interesting to you?',
-    options: [
-      { value: 'technology', label: 'Building and creating with technology' },
-      { value: 'creative', label: 'Designing and expressing ideas visually' },
-      { value: 'business', label: 'Strategizing, planning, and leading projects' },
-      { value: 'analytics', label: 'Analyzing data to find hidden patterns' },
-    ],
+    id: 'skills',
+    text: 'What are your key skills? (e.g., Python, Figma, Public Speaking)',
+    type: 'textarea',
   },
   {
     id: 'workStyle',
@@ -75,7 +70,7 @@ export function DiscoveryQuiz() {
     startTransition(async () => {
         try {
             const result = await recommendCareer({
-                interest: answers.interest || '',
+                skills: answers.skills || '',
                 workStyle: answers.workStyle || '',
                 problemSolving: answers.problemSolving || '',
                 passion: answers.passion || ''
@@ -118,7 +113,10 @@ export function DiscoveryQuiz() {
           <Textarea
             value={answers[currentQuestion.id] || ''}
             onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
-            placeholder="e.g., I love solving complex puzzles, telling stories through video games, or organizing events..."
+            placeholder={currentQuestion.id === 'skills' 
+              ? "e.g., JavaScript, React, Node.js, SQL..."
+              : "e.g., I love solving complex puzzles, telling stories through video games, or organizing events..."
+            }
             className="mt-4"
             rows={5}
           />

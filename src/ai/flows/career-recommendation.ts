@@ -14,7 +14,7 @@ import {z} from 'genkit';
 import { careers } from '@/lib/data';
 
 const RecommendCareerInputSchema = z.object({
-  interest: z.string().describe('The user\'s primary interest (e.g., "tech", "creative", "business").'),
+  skills: z.string().describe('The user\'s skills (e.g., "JavaScript, Figma, Project Management").'),
   workStyle: z.string().describe('The user\'s preferred work style (e.g., "collaborative", "independent").'),
   problemSolving: z.string().describe('The user\'s problem-solving approach (e.g., "logical", "creative", "data-driven").'),
   passion: z.string().describe('A free-text description of what the user is passionate about.'),
@@ -38,10 +38,10 @@ const prompt = ai.definePrompt({
   output: {schema: RecommendCareerOutputSchema},
   prompt: `You are a career advisor. Your task is to recommend a single, best-fit career for a student based on their answers to a discovery quiz.
 
-Analyze the user's interests, work style, problem-solving approach, and personal passion.
+Analyze the user's skills, work style, problem-solving approach, and personal passion.
 
 User's Answers:
-- Interest: {{{interest}}}
+- Skills: {{{skills}}}
 - Work Style: {{{workStyle}}}
 - Problem-Solving Style: {{{problemSolving}}}
 - What they are passionate about: "{{{passion}}}"
