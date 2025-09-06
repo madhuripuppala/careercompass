@@ -15,7 +15,7 @@ import { useAuth } from '@/context/auth-context';
 type SimulationState = {
   scenario: string;
   choices: string[];
-  audioDataUri: string;
+  audioDataUri: string | null;
 };
 
 export function SimulationView() {
@@ -44,7 +44,14 @@ export function SimulationView() {
       if (error) {
         toast({ variant: 'destructive', title: 'Simulation Error', description: error });
       } else if (data) {
-        setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
+        setSimulationState({ ...data.simulation, audioDataUri: data.audio?.audioDataUri || null });
+        if (!data.audio) {
+          toast({
+            variant: 'default',
+            title: 'Audio Notice',
+            description: 'Could not generate audio for this step, but you can continue with the text.',
+          });
+        }
       }
     });
   };
@@ -53,6 +60,7 @@ export function SimulationView() {
     if (!simulationState) return;
 
     const previousScenario = simulationState.scenario;
+    const previousChoices = simulationState.choices;
     setSimulationState(null); // Clear old state to show loading
     startTransition(async () => {
         const { data, error } = await runSimulationStepAction({
@@ -63,15 +71,24 @@ export function SimulationView() {
         if (error) {
             toast({ variant: 'destructive', title: 'Simulation Error', description: error });
             // Restore previous state on error (without audio)
-            setSimulationState({ scenario: previousScenario, choices: [], audioDataUri: '' });
+            setSimulationState({ scenario: previousScenario, choices: previousChoices, audioDataUri: null });
         } else if (data) {
-            setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
+            setSimulationState({ ...data.simulation, audioDataUri: data.audio?.audioDataUri || null });
+            if (!data.audio) {
+              toast({
+                variant: 'default',
+                title: 'Audio Notice',
+                description: 'Could not generate audio for this step, but you can continue with the text.',
+              });
+            }
         }
     });
   };
   
   const handleReplayAudio = () => {
-    audioRef.current?.play();
+    if(audioRef.current && audioRef.current.src) {
+        audioRef.current?.play();
+    }
   };
 
   return (

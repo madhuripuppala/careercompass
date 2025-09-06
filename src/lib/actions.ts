@@ -1,4 +1,3 @@
-
 'use server';
 
 import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/personalized-action-plans';
@@ -70,7 +69,7 @@ const simulationSchema = z.object({
 type RunSimulationStepInput = z.infer<typeof simulationSchema>;
 type SimulationStepOutput = {
     simulation: InteractiveCareerSimulationOutput;
-    audio: TextToSpeechOutput;
+    audio: TextToSpeechOutput | null;
 }
 
 export async function runSimulationStepAction(
@@ -86,13 +85,21 @@ export async function runSimulationStepAction(
     "A student or professional exploring a new career. They are curious, motivated, and eager to understand the day-to-day realities of the job through practical, real-world scenarios.";
 
   try {
+    // Step 1: Generate the simulation scenario
     const simulationResult = await interactiveCareerSimulation({
       ...validatedFields.data,
       userProfile,
     });
 
-    const audioResult = await textToSpeech({ text: simulationResult.scenario });
-
+    // Step 2: Generate the audio for the scenario
+    let audioResult: TextToSpeechOutput | null = null;
+    try {
+        audioResult = await textToSpeech({ text: simulationResult.scenario });
+    } catch (audioError) {
+        console.warn('TTS generation failed, but simulation continues:', audioError);
+        // Non-fatal error, we can proceed without audio.
+    }
+    
     return { data: { simulation: simulationResult, audio: audioResult }, error: null };
   } catch (e) {
     console.error(e);
