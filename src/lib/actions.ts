@@ -36,8 +36,8 @@ export async function personalizeMilestoneAction(
   
   const { milestone, userProfile } = validatedFields.data;
 
-  if (!userProfile || userProfile === 'A student exploring career options.') {
-     return { data: null, error: 'Could not retrieve user profile. Please make sure you are logged in.', milestone: milestone };
+  if (!userProfile) {
+     return { data: null, error: 'Could not retrieve user profile. The personalization feature is unavailable in guest mode.', milestone: milestone };
   }
 
   try {
@@ -83,7 +83,7 @@ export async function runSimulationStepAction(
   }
 
   const userProfile =
-    "A student with an interest in the selected career, eager to learn through practical scenarios.";
+    "A student or professional exploring a new career. They are curious, motivated, and eager to understand the day-to-day realities of the job through practical, real-world scenarios.";
 
   try {
     const simulationResult = await interactiveCareerSimulation({

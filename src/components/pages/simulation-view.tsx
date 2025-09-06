@@ -11,8 +11,6 @@ import { careers } from '@/lib/data';
 import { Loader2, Play, Volume2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/context/auth-context';
-import { getFirestore, doc, updateDoc, increment } from 'firebase/firestore';
-import { app } from '@/lib/firebase';
 
 type SimulationState = {
   scenario: string;
@@ -38,7 +36,7 @@ export function SimulationView() {
 
 
   const handleStartSimulation = () => {
-    if (!selectedCareer || !user) return;
+    if (!selectedCareer) return;
 
     setSimulationState(null);
     startTransition(async () => {
@@ -47,16 +45,12 @@ export function SimulationView() {
         toast({ variant: 'destructive', title: 'Simulation Error', description: error });
       } else if (data) {
         setSimulationState({ ...data.simulation, audioDataUri: data.audio.audioDataUri });
-        
-        const db = getFirestore(app);
-        const userRef = doc(db, 'users', user.uid);
-        await updateDoc(userRef, { 'stats.simulationsCompleted': increment(1) }, { merge: true });
       }
     });
   };
 
   const handleChoice = (choice: string) => {
-    if (!simulationState || !user) return;
+    if (!simulationState) return;
 
     const previousScenario = simulationState.scenario;
     setSimulationState(null); // Clear old state to show loading
