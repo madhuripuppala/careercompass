@@ -1,71 +1,169 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, MapPin, Loader2 } from 'lucide-react';
+import { Calendar, MapPin, PlusCircle, Loader2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, orderBy } from "firebase/firestore";
+import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
 
 type Meetup = {
-  id: string;
-  title: string;
-  topic: string;
-  date: string;
-  location: string;
+    id: string;
+    title: string;
+    topic: string;
+    location: string;
+    date: string;
 };
 
 export default function MeetupsPage() {
-  const [meetups, setMeetups] = useState<Meetup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { toast } = useToast();
+    const [title, setTitle] = useState('');
+    const [topic, setTopic] = useState('');
+    const [location, setLocation] = useState('');
+    const [date, setDate] = useState('');
+    const [meetups, setMeetups] = useState<Meetup[]>([]);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isCreating, setIsCreating] = useState(false);
+    const router = useRouter();
+    const { user } = useAuth();
+    const { toast } = useToast();
 
-  useEffect(() => {
-    const db = getFirestore(app);
-    const q = query(collection(db, 'meetups'), orderBy('date', 'asc'));
-
-    const unsubscribe = onSnapshot(
-      q,
-      (querySnapshot) => {
-        const meetupsData: Meetup[] = [];
+    useEffect(() => {
+      const db = getFirestore(app);
+      const q = query(collection(db, "meetups"), orderBy("date", "asc"));
+      
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const groups: Meetup[] = [];
         querySnapshot.forEach((doc) => {
-          meetupsData.push({ id: doc.id, ...doc.data() } as Meetup);
+          const data = doc.data();
+          groups.push({
+            id: doc.id,
+            title: data.title,
+            topic: data.topic,
+            location: data.location,
+            date: data.date,
+          });
         });
-        setMeetups(meetupsData);
-        setLoading(false);
-      },
-      (error) => {
-        console.error('Error fetching meetups:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Failed to load meetups.',
-          description: error.message,
-        });
-        setLoading(false);
-      }
-    );
+        setMeetups(groups);
+      }, (error) => {
+          console.error("Error fetching meetups: ", error);
+          toast({
+              variant: 'destructive',
+              title: 'Failed to load meetups.',
+              description: error.message
+          })
+      });
 
-    return () => unsubscribe();
-  }, [toast]);
+      return () => unsubscribe();
+    }, [toast]);
+
+    const handleCreateMeetup = async () => {
+        if (!user) {
+            toast({ variant: 'destructive', title: 'You must be logged in to create a meetup.'});
+            return;
+        }
+        if (title.trim() && topic.trim() && location.trim() && date.trim()) {
+            setIsCreating(true);
+            const db = getFirestore(app);
+            
+            try {
+                await addDoc(collection(db, "meetups"), {
+                  title,
+                  topic,
+                  location,
+                  date,
+                  createdAt: serverTimestamp(),
+                  createdBy: user.uid,
+                  creatorName: user.displayName || user.email,
+                });
+                
+                setTitle('');
+                setTopic('');
+                setLocation('');
+                setDate('');
+                setIsDialogOpen(false);
+                toast({ title: 'Meetup created successfully!' });
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Failed to create meetup.',
+                    description: (error as Error).message
+                })
+            } finally {
+                setIsCreating(false);
+            }
+        }
+    }
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Professional Meetups</h1>
-        <p className="mt-2 text-muted-foreground">
-          Find and list professional events to network and learn from industry experts.
-        </p>
-      </div>
-
-      {loading ? (
-        <div className="flex justify-center items-center p-8">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Professional Meetups</h1>
+          <p className="mt-2 text-muted-foreground">
+            Find and list professional events to network and learn from industry experts.
+          </p>
         </div>
-      ) : meetups.length === 0 ? (
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+            <DialogTrigger asChild>
+                <Button size="lg">
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Create Meetup
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Create a New Meetup</DialogTitle>
+                    <DialogDescription>
+                        Fill in the details for your new professional event.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="title" className="text-right">
+                            Title
+                        </Label>
+                        <Input id="title" placeholder="e.g., Tech Networking Night" className="col-span-3" value={title} onChange={(e) => setTitle(e.target.value)} disabled={isCreating} />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="topic" className="text-right">
+                            Topic
+                        </Label>
+                        <Input id="topic" placeholder="e.g., AI in Fintech" className="col-span-3" value={topic} onChange={(e) => setTopic(e.target.value)} disabled={isCreating} />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="location" className="text-right">
+                            Location
+                        </Label>
+                        <Input id="location" placeholder="e.g., Online or City Name" className="col-span-3" value={location} onChange={(e) => setLocation(e.target.value)} disabled={isCreating} />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="date" className="text-right">
+                            Date
+                        </Label>
+                        <Input id="date" type="date" className="col-span-3" value={date} onChange={(e) => setDate(e.target.value)} disabled={isCreating} />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <Button type="submit" onClick={handleCreateMeetup} disabled={isCreating}>
+                        {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Create Meetup
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+      </div>
+      
+      {meetups.length === 0 ? (
         <div className="text-center text-muted-foreground py-10">
             <p>No upcoming meetups scheduled.</p>
-            <p>Check back later!</p>
+            <p>Be the first to create one!</p>
         </div>
       ) : (
         <div className="space-y-6">

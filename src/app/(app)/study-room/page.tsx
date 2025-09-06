@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -88,9 +87,14 @@ export default function StudyRoomPage() {
                 });
                 
                 const userRef = doc(db, 'users', user.uid);
-                await updateDoc(userRef, {
-                    'stats.studySessionsJoined': increment(1)
-                }, { merge: true });
+                await runTransaction(db, async (transaction) => {
+                    const userDoc = await transaction.get(userRef);
+                    if (!userDoc.exists()) {
+                        transaction.set(userRef, { stats: { studySessionsJoined: 1 } });
+                    } else {
+                        transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
+                    }
+                });
 
                 setRoomTitle('');
                 setRoomTopic('');
@@ -133,7 +137,13 @@ export default function StudyRoomPage() {
                 }
 
                 transaction.update(roomRef, { members: increment(1) });
-                transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
+                
+                const userDoc = await transaction.get(userRef);
+                if (!userDoc.exists()) {
+                    transaction.set(userRef, { stats: { studySessionsJoined: 1 } });
+                } else {
+                    transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
+                }
             });
             
             router.push(`/study-room/${groupId}`);
@@ -206,7 +216,7 @@ export default function StudyRoomPage() {
                     </div>
                 </div>
                 <DialogFooter>
-                    <Button type="submit" onClick={handleCreateRoom} disabled={isCreating}>
+                    <Button type="submit" onClick={handleCreateRoom} disabled={isCreating || !roomTitle.trim()}>
                         {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Create Room
                     </Button>

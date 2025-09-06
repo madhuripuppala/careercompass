@@ -76,9 +76,11 @@ export async function runSimulationStepAction(
   if (!validatedFields.success) {
     return { data: null, error: 'Invalid simulation input.' };
   }
-
+  
   const userProfile =
     "A student exploring career options. They are curious, motivated, and eager to understand the day-to-day realities of the job through practical, real-world scenarios.";
+
+  const db = getFirestore(adminApp!);
 
   try {
     // Step 1: Generate the simulation scenario
@@ -86,7 +88,7 @@ export async function runSimulationStepAction(
       ...validatedFields.data,
       userProfile,
     });
-
+    
     // Step 2: Generate the audio for the scenario
     let audioResult: TextToSpeechOutput | null = null;
     try {
@@ -96,6 +98,24 @@ export async function runSimulationStepAction(
         // Non-fatal error, we can proceed without audio.
     }
     
+    // Only increment stats if it's the start of a new simulation
+    if (!input.previousScenario) {
+        // This is a placeholder for a real user ID.
+        const userId = 'guest-user-id'; 
+        const userRef = db.collection('users').doc(userId);
+        
+        await db.runTransaction(async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists) {
+                // If the user document doesn't exist, create it.
+                transaction.set(userRef, { stats: { simulationsCompleted: 1 } });
+            } else {
+                const currentSims = userDoc.data()?.stats?.simulationsCompleted || 0;
+                transaction.update(userRef, { 'stats.simulationsCompleted': currentSims + 1 });
+            }
+        });
+    }
+
     return { data: { simulation: simulationResult, audio: audioResult }, error: null };
   } catch (e) {
     console.error(e);
