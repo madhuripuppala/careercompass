@@ -20,6 +20,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { useAuth } from '@/context/auth-context';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { ThemeToggle } from './theme-toggle';
+import { useEffect, useState } from 'react';
 
 
 const menuItems = [
@@ -36,6 +37,11 @@ export function AppSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
   const { user } = useAuth();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   
   const isLinkActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -94,7 +100,7 @@ export function AppSidebar() {
         </div>
         <SidebarMenu>
             <SidebarMenuItem>
-              <ThemeToggle />
+              {mounted ? <ThemeToggle /> : <div className="h-9 w-full rounded-md border p-1" />}
             </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
