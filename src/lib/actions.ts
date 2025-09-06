@@ -35,10 +35,6 @@ export async function personalizeMilestoneAction(
   
   const { milestone, userProfile } = validatedFields.data;
 
-  if (!userProfile) {
-     return { data: null, error: 'Could not retrieve user profile. The personalization feature is unavailable in guest mode.', milestone: milestone };
-  }
-
   try {
     const actionPlanResult = await generateActionPlan({
         milestone,
@@ -82,7 +78,7 @@ export async function runSimulationStepAction(
   }
 
   const userProfile =
-    "A student or professional exploring a new career. They are curious, motivated, and eager to understand the day-to-day realities of the job through practical, real-world scenarios.";
+    "A student exploring career options. They are curious, motivated, and eager to understand the day-to-day realities of the job through practical, real-world scenarios.";
 
   try {
     // Step 1: Generate the simulation scenario

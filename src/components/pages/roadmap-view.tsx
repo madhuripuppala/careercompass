@@ -12,9 +12,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Image from 'next/image';
 import { ImageWithFallback } from '../ui/image-with-fallback';
-import { useAuth } from '@/context/auth-context';
-import { doc, getDoc, getFirestore } from 'firebase/firestore';
-import { app } from '@/lib/firebase';
 
 const initialState = {
   data: null,
@@ -22,10 +19,10 @@ const initialState = {
   milestone: null,
 };
 
-function SubmitButton({ isProfileLoading }: { isProfileLoading: boolean }) {
+function SubmitButton() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending || isProfileLoading}>
+    <Button type="submit" disabled={pending}>
       {pending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
       Personalize This Step
     </Button>
@@ -54,39 +51,12 @@ type RoadmapViewProps = {
 export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapViewProps) {
   const [state, formAction] = useActionState(personalizeMilestoneAction, initialState);
   const { toast } = useToast();
-  const { user } = useAuth();
-  const [userProfile, setUserProfile] = useState<{ displayName: string; about: string } | null>(null);
-  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  
+  const userProfileString = "A student exploring career options and looking for a personalized plan.";
 
   const selectedCareer = getCareerById(selectedCareerId) || careers[0];
   const roadmap = selectedCareer.roadmap;
   
-  useEffect(() => {
-    if (user) {
-        setIsProfileLoading(true);
-        const db = getFirestore(app);
-        const userDocRef = doc(db, 'users', user.uid);
-        getDoc(userDocRef).then(docSnap => {
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                setUserProfile({
-                    displayName: data.displayName || user.displayName || 'User',
-                    about: data.about || 'A student exploring career options.',
-                });
-            } else {
-                setUserProfile({
-                    displayName: user.displayName || 'User',
-                    about: 'A student exploring career options.'
-                });
-            }
-        }).finally(() => {
-            setIsProfileLoading(false);
-        });
-    } else {
-        setIsProfileLoading(false);
-    }
-  }, [user]);
-
   useEffect(() => {
     if (state.error) {
       toast({
@@ -166,8 +136,8 @@ export function RoadmapView({ selectedCareerId = 'software-engineer' }: RoadmapV
             ) : (
               <form action={formAction}>
                 <input type="hidden" name="milestone" value={milestone.title} />
-                <input type="hidden" name="userProfile" value={userProfile ? `Name: ${userProfile.displayName}\nAbout: ${userProfile.about}` : ''} />
-                <SubmitButton isProfileLoading={isProfileLoading} />
+                <input type="hidden" name="userProfile" value={userProfileString} />
+                <SubmitButton />
               </form>
             )}
 
