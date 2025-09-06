@@ -1,8 +1,14 @@
 
-import { deepDiveOnTask } from "@/ai/flows/deep-dive-flow";
+'use client';
+
+import { useEffect, useState } from "react";
+import { deepDiveOnTask, type DeepDiveOnTaskOutput } from "@/ai/flows/deep-dive-flow";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
-import { Check, Link as LinkIcon, Youtube, FileText, Wrench, Book } from 'lucide-react';
+import { Checkbox } from "../ui/checkbox";
+import { Link as LinkIcon, Youtube, FileText, Wrench, Book, Loader2 } from 'lucide-react';
 import { Skeleton } from "../ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { Label } from "../ui/label";
 
 const getIconForResourceType = (type: string) => {
     switch (type) {
@@ -24,17 +30,26 @@ const getIconForResourceType = (type: string) => {
 export function TaskDeepDiveViewSkeleton() {
   return (
     <div className="space-y-6 animate-pulse">
-      <Skeleton className="h-10 w-3/4" />
-      <Skeleton className="h-6 w-1/2" />
+      <Skeleton className="h-8 w-3/4" />
+      <Skeleton className="h-5 w-1/2" />
       
       <Card>
         <CardHeader>
           <Skeleton className="h-7 w-48" />
         </CardHeader>
-        <CardContent className="space-y-3">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-5/6" />
-          <Skeleton className="h-5 w-full" />
+        <CardContent className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-5 w-5 rounded" />
+            <Skeleton className="h-5 w-full" />
+          </div>
+           <div className="flex items-center gap-3">
+            <Skeleton className="h-5 w-5 rounded" />
+            <Skeleton className="h-5 w-5/6" />
+          </div>
+           <div className="flex items-center gap-3">
+            <Skeleton className="h-5 w-5 rounded" />
+            <Skeleton className="h-5 w-full" />
+          </div>
         </CardContent>
       </Card>
       
@@ -63,9 +78,48 @@ export function TaskDeepDiveViewSkeleton() {
   )
 }
 
-export async function TaskDeepDiveView({ task }: { task: string }) {
-  const userProfile = "A student exploring career options and looking for a detailed, step-by-step guide.";
-  const result = await deepDiveOnTask({ task, userProfile });
+export function TaskDeepDiveView({ task }: { task: string }) {
+  const [data, setData] = useState<DeepDiveOnTaskOutput | null>(null);
+  const [checkedTasks, setCheckedTasks] = useState<Record<number, boolean>>({});
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      try {
+        const userProfile = "A student exploring career options and looking for a detailed, step-by-step guide.";
+        const result = await deepDiveOnTask({ task, userProfile });
+        setData(result);
+        setCheckedTasks({}); // Reset checked state for new data
+      } catch (error) {
+        console.error("Error fetching deep dive:", error);
+        toast({
+          variant: 'destructive',
+          title: "Failed to load deep dive",
+          description: "There was an error generating the detailed plan. Please try again."
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, [task, toast]);
+
+  const handleCheckChange = (index: number) => {
+    setCheckedTasks(prev => ({
+      ...prev,
+      [index]: !prev[index],
+    }));
+  };
+  
+  if (isLoading) {
+    return <TaskDeepDiveViewSkeleton />;
+  }
+
+  if (!data) {
+    return <div className="text-center py-10">Could not load task details. Please try again.</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -73,7 +127,7 @@ export async function TaskDeepDiveView({ task }: { task: string }) {
         <p className="text-sm font-medium text-primary">Deep Dive</p>
         <h1 className="text-2xl font-bold tracking-tight">{task}</h1>
         <p className="mt-2 text-muted-foreground">
-          Estimated time to complete: <strong>{result.timeEstimate}</strong>
+          Estimated time to complete: <strong>{data.timeEstimate}</strong>
         </p>
       </div>
 
@@ -83,10 +137,20 @@ export async function TaskDeepDiveView({ task }: { task: string }) {
         </CardHeader>
         <CardContent>
           <ul className="space-y-3">
-            {result.subTasks.map((subTask, index) => (
+            {data.subTasks.map((subTask, index) => (
               <li key={index} className="flex items-start gap-3">
-                <Check className="h-5 w-5 mt-0.5 text-green-500 flex-shrink-0" />
-                <span>{subTask}</span>
+                <Checkbox
+                  id={`subtask-${index}`}
+                  checked={!!checkedTasks[index]}
+                  onCheckedChange={() => handleCheckChange(index)}
+                  className="mt-1"
+                />
+                <Label 
+                  htmlFor={`subtask-${index}`} 
+                  className={`flex-1 ${checkedTasks[index] ? 'text-muted-foreground line-through' : ''}`}
+                >
+                  {subTask}
+                </Label>
               </li>
             ))}
           </ul>
@@ -99,7 +163,7 @@ export async function TaskDeepDiveView({ task }: { task: string }) {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {result.resources.map((resource, index) => (
+            {data.resources.map((resource, index) => (
                 <a key={index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 p-3 -mx-3 rounded-lg hover:bg-muted transition-colors">
                     <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-md bg-muted">
                         {getIconForResourceType(resource.type)}

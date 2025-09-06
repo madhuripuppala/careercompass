@@ -1,15 +1,13 @@
 
+'use client';
+
 import { Suspense } from 'react';
 import { TaskDeepDiveView, TaskDeepDiveViewSkeleton } from '@/components/pages/task-deep-dive-view';
+import { useSearchParams } from 'next/navigation';
 
-type DeepDivePageProps = {
-  searchParams?: {
-    task?: string;
-  };
-};
-
-export default function DeepDivePage({ searchParams }: DeepDivePageProps) {
-  const task = searchParams?.task;
+export default function DeepDivePage() {
+  const searchParams = useSearchParams();
+  const task = searchParams.get('task');
 
   if (!task) {
     return (
