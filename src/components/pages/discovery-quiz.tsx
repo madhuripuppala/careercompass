@@ -9,6 +9,7 @@ import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, ArrowRight, Loader2, Wand2 } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { useToast } from '@/hooks/use-toast';
+import { recommendCareer } from '@/ai/flows/career-recommendation';
 
 const questions = [
   {
@@ -61,16 +62,32 @@ export function DiscoveryQuiz() {
   };
   
   const handleSubmit = () => {
-    startTransition(() => {
-        // For now, we will just log the answers to the console.
-        // We can wire this up to the AI recommendation in the next step.
-        console.log("Quiz Answers:", answers);
-        toast({
-            title: "Quiz Submitted!",
-            description: "Your answers have been captured. The AI recommendation logic will be connected next.",
-        });
-        // You would typically redirect here, e.g.:
-        // router.push(`/careers?recommendation=...`);
+    startTransition(async () => {
+        try {
+            const result = await recommendCareer({
+                goals: answers.goals || '',
+                situation: answers.situation || '',
+                preferences: answers.preferences || '',
+                obstacles: answers.obstacles || '',
+            });
+
+            if (result.careerId) {
+                 toast({
+                    title: "Recommendation Found!",
+                    description: "Redirecting you to your recommended career path...",
+                });
+                router.push(`/careers?recommendation=${result.careerId}`);
+            } else {
+                throw new Error("The AI did not return a career recommendation.");
+            }
+        } catch (error: any) {
+            console.error(error);
+            toast({
+                variant: 'destructive',
+                title: "AI Recommendation Failed",
+                description: error.message || "There was an issue getting your recommendation. Please try again.",
+            });
+        }
     });
   }
 
