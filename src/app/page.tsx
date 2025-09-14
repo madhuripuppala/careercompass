@@ -3,9 +3,13 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Briefcase, Map, Users, Wand2 } from 'lucide-react';
+import { ArrowRight, Briefcase, Mail, Map, MessageSquare, Users, Wand2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Icons } from '@/components/icons';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
 
 const featureVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -16,6 +20,18 @@ const featureVariants = {
       duration: 0.5
     }
   },
+};
+
+const sectionVariants = {
+  hidden: { opacity: 0, y: 50 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.8,
+      ease: "easeOut"
+    }
+  }
 };
 
 const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
@@ -135,6 +151,96 @@ export default function LandingPage() {
             />
           </div>
         </motion.section>
+
+        {/* About Us Section */}
+        <motion.section
+          className="container py-8 md:py-12 lg:py-24"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.5 }}
+          variants={sectionVariants}
+        >
+          <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+            <h2 className="text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">About Career Compass</h2>
+            <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+              We believe every student deserves a clear path to a fulfilling career. Career Compass was born from the idea that career guidance should be personal, accessible, and inspiring. By leveraging the power of AI, we provide tools that demystify professional journeys and empower you to take confident next steps.
+            </p>
+          </div>
+        </motion.section>
+
+        {/* Contact & Feedback Sections */}
+        <motion.section
+            className="container py-8 md:py-12 lg:py-24"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={sectionVariants}
+        >
+          <div className="grid gap-12 md:grid-cols-2">
+            {/* Contact Us */}
+            <div className="space-y-6">
+              <div className="text-center md:text-left">
+                  <h2 className="text-3xl font-bold">Contact Us</h2>
+                  <p className="mt-2 text-muted-foreground">Have questions? We'd love to hear from you.</p>
+              </div>
+              <Card>
+                <CardContent className="p-6">
+                  <form className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="contact-name">Name</Label>
+                      <Input id="contact-name" placeholder="Your Name" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="contact-email">Email</Label>
+                      <Input id="contact-email" type="email" placeholder="your@email.com" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="contact-message">Message</Label>
+                      <Textarea id="contact-message" placeholder="Your message..." />
+                    </div>
+                    <Button type="submit" className="w-full">
+                      <Mail className="mr-2 h-4 w-4" /> Send Message
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Feedback */}
+            <div className="space-y-6">
+              <div className="text-center md:text-left">
+                <h2 className="text-3xl font-bold">Share Your Feedback</h2>
+                <p className="mt-2 text-muted-foreground">Help us improve Career Compass.</p>
+              </div>
+               <Card>
+                <CardContent className="p-6">
+                  <form className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="feedback-name">Name</Label>
+                      <Input id="feedback-name" placeholder="Your Name" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="feedback-category">Category</Label>
+                      <select id="feedback-category" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                        <option>General Feedback</option>
+                        <option>Bug Report</option>
+                        <option>Feature Request</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="feedback-message">Feedback</Label>
+                      <Textarea id="feedback-message" placeholder="Your feedback..." />
+                    </div>
+                    <Button type="submit" className="w-full">
+                      <MessageSquare className="mr-2 h-4 w-4" /> Submit Feedback
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </motion.section>
+
       </main>
 
        {/* Footer */}
