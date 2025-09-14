@@ -140,7 +140,7 @@ export default function LandingPage() {
               description="Share your milestones, celebrate achievements, and get support from a community of ambitious peers."
             />
              <FeatureCard 
-              icon={<Users />} 
+              icon={<Users />} _
               title="Study Rooms"
               description="Collaborate in real-time with peers in virtual study rooms designed for interview prep and project work."
             />
@@ -168,7 +168,7 @@ export default function LandingPage() {
           </div>
         </motion.section>
 
-        {/* Contact & Feedback Sections */}
+        {/* Contact Us Section */}
         <motion.section
             className="container py-8 md:py-12 lg:py-24"
             initial="hidden"
@@ -176,10 +176,8 @@ export default function LandingPage() {
             viewport={{ once: true, amount: 0.3 }}
             variants={sectionVariants}
         >
-          <div className="grid gap-12 md:grid-cols-2">
-            {/* Contact Us */}
-            <div className="space-y-6">
-              <div className="text-center md:text-left">
+            <div className="mx-auto max-w-2xl space-y-6">
+              <div className="text-center">
                   <h2 className="text-3xl font-bold">Contact Us</h2>
                   <p className="mt-2 text-muted-foreground">Have questions? We'd love to hear from you.</p>
               </div>
@@ -205,10 +203,18 @@ export default function LandingPage() {
                 </CardContent>
               </Card>
             </div>
+        </motion.section>
 
-            {/* Feedback */}
-            <div className="space-y-6">
-              <div className="text-center md:text-left">
+        {/* Feedback Section */}
+        <motion.section
+            className="container py-8 md:py-12 lg:py-24"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.3 }}
+            variants={sectionVariants}
+        >
+            <div className="mx-auto max-w-2xl space-y-6">
+              <div className="text-center">
                 <h2 className="text-3xl font-bold">Share Your Feedback</h2>
                 <p className="mt-2 text-muted-foreground">Help us improve Career Compass.</p>
               </div>
@@ -238,7 +244,6 @@ export default function LandingPage() {
                 </CardContent>
               </Card>
             </div>
-          </div>
         </motion.section>
 
       </main>
