@@ -2,36 +2,46 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Users can read and update their own user document.
+  
+    // Users can read and update their own stats.
     match /users/{userId} {
-      allow read, update, create: if request.auth != null && request.auth.uid == userId;
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == userId;
     }
-
-    // Posts can be read by anyone.
-    // Posts can be created by any authenticated user.
-    // Posts can be updated by the author for cheers and notes.
+    
+    // Anyone can read posts. Only authenticated users can create them.
+    // Users can only update the cheers/cheeredBy fields, or delete their own posts.
     match /posts/{postId} {
       allow read: if true;
       allow create: if request.auth != null;
-      allow update: if request.auth != null;
+      allow update: if request.auth != null 
+                    && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cheers', 'cheeredBy']));
+      allow delete: if request.auth != null && resource.data.author.uid == request.auth.uid;
+    }
 
-      // Notes can be created and read by any authenticated user.
-      match /notes/{noteId} {
-        allow read, create: if request.auth != null;
-      }
+    // Notes can be read by anyone. Authenticated users can post notes.
+    // Users can only delete their own notes.
+    match /posts/{postId}/notes/{noteId} {
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow delete: if request.auth != null && resource.data.author.uid == request.auth.uid;
     }
-    
-    // Study rooms can be created, read, and updated by any authenticated user.
+
+    // Study rooms can be read by anyone.
+    // Authenticated users can create, update (join), and delete their own rooms.
     match /studyRooms/{roomId} {
-      allow read, create, update: if request.auth != null;
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow update: if request.auth != null; // Allows incrementing members
+        allow delete: if request.auth != null && resource.data.createdBy == request.auth.uid;
     }
-    
+
     // Meetups can be read by anyone.
-    // Meetups can be created by authenticated users.
+    // Authenticated users can create and delete their own meetups.
     match /meetups/{meetupId} {
-       allow read: if true;
-       allow create, update: if request.auth != null;
+        allow read: if true;
+        allow create: if request.auth != null;
+        allow delete: if request.auth != null && resource.data.createdBy == request.auth.uid;
     }
   }
 }
