@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send, Users } from 'lucide-react';
 import { app, storage } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, getDoc, collectionGroup, writeBatch } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, getDoc, collectionGroup, writeBatch, runTransaction } from 'firebase/firestore';
 import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
@@ -323,55 +323,57 @@ export function MilestoneFeed() {
     if (!user) return;
     setIsPosting(true);
     
-    let publicUrl = '';
     const db = getFirestore(app);
+    let publicUrl = '';
 
     try {
-        if (file) {
-            const fileType = file.type.startsWith('image/') ? 'images' : 'videos';
-            const filePath = `${fileType}/${user.uid}/${Date.now()}-${file.name}`;
-            const storageRef = ref(storage, filePath);
-            const uploadTask = uploadBytesResumable(storageRef, file);
+      if (file) {
+          const fileType = file.type.startsWith('image/') ? 'images' : 'videos';
+          const filePath = `${fileType}/${user.uid}/${Date.now()}-${file.name}`;
+          const storageRef = ref(storage, filePath);
+          const uploadTask = uploadBytesResumable(storageRef, file);
 
-            await new Promise((resolve, reject) => {
-                uploadTask.on('state_changed', 
-                    null, 
-                    (error) => reject(error),
-                    async () => {
-                        publicUrl = await getDownloadURL(uploadTask.snapshot.ref);
-                        resolve(publicUrl);
-                    }
-                );
-            });
-        }
-
-      const batch = writeBatch(db);
-      
-      const postRef = doc(collection(db, "posts"));
-      batch.set(postRef, {
-        content: content,
-        category: category,
-        author: {
-          name: user.displayName || user.email?.split('@')[0] || 'User',
-          avatar: user.photoURL,
-          uid: user.uid,
-        },
-        timestamp: serverTimestamp(),
-        cheers: 0,
-        notesCount: 0,
-        participants: 0,
-        imageUrl: publicUrl,
-        cheeredBy: [],
-      });
-
-      if (user.uid !== 'mock-user-id') {
-        const userRef = doc(db, "users", user.uid);
-        batch.update(userRef, {
-            "stats.milestonesPosted": increment(1)
-        });
+          await new Promise((resolve, reject) => {
+              uploadTask.on('state_changed', 
+                  null, 
+                  (error) => reject(error),
+                  async () => {
+                      publicUrl = await getDownloadURL(uploadTask.snapshot.ref);
+                      resolve(publicUrl);
+                  }
+              );
+          });
       }
+
+      const postRef = doc(collection(db, "posts"));
+      const userRef = doc(db, 'users', user.uid);
       
-      await batch.commit();
+      await runTransaction(db, async (transaction) => {
+          // 1. Create the new post
+          transaction.set(postRef, {
+            content: content,
+            category: category,
+            author: {
+              name: user.displayName || user.email?.split('@')[0] || 'User',
+              avatar: user.photoURL,
+              uid: user.uid,
+            },
+            timestamp: serverTimestamp(),
+            cheers: 0,
+            notesCount: 0,
+            participants: 0,
+            imageUrl: publicUrl,
+            cheeredBy: [],
+          });
+
+          // 2. Update the user's stats
+          const userDoc = await transaction.get(userRef);
+          if (!userDoc.exists()) {
+              transaction.set(userRef, { stats: { milestonesPosted: 1 } });
+          } else {
+              transaction.update(userRef, { 'stats.milestonesPosted': increment(1) });
+          }
+      });
 
     } catch (error: any) {
       console.error("Error adding document: ", error);
