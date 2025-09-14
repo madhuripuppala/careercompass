@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useActionState } from 'react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatePresence, motion } from 'framer-motion';
+import { createMilestonePostAction } from '@/lib/actions';
 
 
 const milestoneCategories = [
@@ -57,29 +58,44 @@ type Note = {
     timestamp: any;
 };
 
-function PostInput({ onPost, isPosting }: { onPost: (content: string, category: string, file: File | null) => Promise<void>; isPosting: boolean }) {
+const initialState = {
+  error: null,
+  success: false,
+};
+
+function PostInput() {
+  const [state, formAction] = useActionState(createMilestonePostAction, initialState);
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const { user } = useAuth();
+  const { toast } = useToast();
+  const [isPosting, setIsPosting] = useState(false);
 
-  const handlePost = async () => {
-    if (content.trim() && category) {
-      await onPost(content, category, file);
+  useEffect(() => {
+    if (state.error) {
+      toast({ variant: 'destructive', title: 'Error posting milestone', description: state.error });
+      setIsPosting(false);
+    }
+    if (state.success) {
+      toast({ title: 'Milestone posted!' });
       setContent('');
       setCategory('');
       setFile(null);
       if (previewUrl) {
-          URL.revokeObjectURL(previewUrl);
-          setPreviewUrl(null);
+        URL.revokeObjectURL(previewUrl);
+        setPreviewUrl(null);
       }
-      if(fileInputRef.current) {
+      if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+      formRef.current?.reset();
+      setIsPosting(false);
     }
-  };
+  }, [state, toast, previewUrl]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -100,58 +116,73 @@ function PostInput({ onPost, isPosting }: { onPost: (content: string, category: 
     fileInputRef.current?.click();
   }
 
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (content.trim() && category) {
+      setIsPosting(true);
+      const formData = new FormData(event.currentTarget);
+      formAction(formData);
+    }
+  };
+
   return (
     <Card className="overflow-hidden">
-      <CardContent className="p-4">
-        <div className="flex items-start gap-4">
-          <Avatar>
-            <AvatarImage src={user?.photoURL || undefined} />
-            <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <div className='flex-1'>
-            <Textarea
-              placeholder="Share a milestone, achievement, or challenge..."
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              className="border-none focus-visible:ring-0 shadow-none text-base"
-              disabled={isPosting}
-            />
-            {previewUrl && (
-              <div className="mt-4">
-                <Image src={previewUrl} alt="Preview" width={400} height={400} className="rounded-lg object-cover max-h-96 w-auto" />
-              </div>
-            )}
-             {file && !previewUrl && (
-              <div className="mt-2 text-sm text-muted-foreground">
-                Attached: {file.name}
-              </div>
-            )}
+      <form ref={formRef} onSubmit={handleFormSubmit}>
+        <CardContent className="p-4">
+          <div className="flex items-start gap-4">
+            <Avatar>
+              <AvatarImage src={user?.photoURL || undefined} />
+              <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className='flex-1'>
+              <Textarea
+                name="content"
+                placeholder="Share a milestone, achievement, or challenge..."
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                className="border-none focus-visible:ring-0 shadow-none text-base"
+                disabled={isPosting}
+              />
+              <input type="hidden" name="category" value={category} />
+              {user && <input type="hidden" name="userId" value={user.uid} />}
+              
+              {previewUrl && (
+                <div className="mt-4">
+                  <Image src={previewUrl} alt="Preview" width={400} height={400} className="rounded-lg object-cover max-h-96 w-auto" />
+                </div>
+              )}
+              {file && !previewUrl && (
+                <div className="mt-2 text-sm text-muted-foreground">
+                  Attached: {file.name}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      </CardContent>
-      <CardFooter className="flex-col sm:flex-row flex items-center justify-between gap-2 bg-muted/50 p-3">
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Select value={category} onValueChange={setCategory} disabled={isPosting}>
-                <SelectTrigger className="w-full sm:w-[180px] bg-background">
-                    <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                    {milestoneCategories.map(cat => (
-                        <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
-            <Button variant="ghost" size="icon" onClick={handlePaperclipClick} disabled={isPosting}>
-                <Paperclip className="h-5 w-5" />
+        </CardContent>
+        <CardFooter className="flex-col sm:flex-row flex items-center justify-between gap-2 bg-muted/50 p-3">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Select value={category} onValueChange={setCategory} disabled={isPosting}>
+                  <SelectTrigger className="w-full sm:w-[180px] bg-background">
+                      <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {milestoneCategories.map(cat => (
+                          <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+              <input type="file" name="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
+              <Button type="button" variant="ghost" size="icon" onClick={handlePaperclipClick} disabled={isPosting}>
+                  <Paperclip className="h-5 w-5" />
+              </Button>
+            </div>
+            <Button type="submit" disabled={isPosting || !content.trim() || !category} className="w-full sm:w-auto">
+              {isPosting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Post Milestone
+              <Send className="ml-2 h-4 w-4" />
             </Button>
-          </div>
-          <Button onClick={handlePost} disabled={isPosting || !content.trim() || !category} className="w-full sm:w-auto">
-            {isPosting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Post Milestone
-            <Send className="ml-2 h-4 w-4" />
-          </Button>
-      </CardFooter>
+        </CardFooter>
+      </form>
     </Card>
   );
 }
@@ -264,7 +295,6 @@ function NotesSection({ postId }: { postId: string }) {
 
 export function MilestoneFeed() {
   const [posts, setPosts] = useState<Post[]>([]);
-  const [isPosting, setIsPosting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -318,74 +348,6 @@ export function MilestoneFeed() {
 
     return () => unsubscribe();
   }, [toast, user]);
-
-  const handlePost = async (content: string, category: string, file: File | null) => {
-    if (!user) return;
-    setIsPosting(true);
-    
-    const db = getFirestore(app);
-    let publicUrl = '';
-
-    try {
-      if (file) {
-          const fileType = file.type.startsWith('image/') ? 'images' : 'videos';
-          const filePath = `${fileType}/${user.uid}/${Date.now()}-${file.name}`;
-          const storageRef = ref(storage, filePath);
-          const uploadTask = uploadBytesResumable(storageRef, file);
-
-          await new Promise((resolve, reject) => {
-              uploadTask.on('state_changed', 
-                  null, 
-                  (error) => reject(error),
-                  async () => {
-                      publicUrl = await getDownloadURL(uploadTask.snapshot.ref);
-                      resolve(publicUrl);
-                  }
-              );
-          });
-      }
-
-      const postRef = doc(collection(db, "posts"));
-      const userRef = doc(db, 'users', user.uid);
-      
-      await runTransaction(db, async (transaction) => {
-          // 1. Create the new post
-          transaction.set(postRef, {
-            content: content,
-            category: category,
-            author: {
-              name: user.displayName || user.email?.split('@')[0] || 'User',
-              avatar: user.photoURL,
-              uid: user.uid,
-            },
-            timestamp: serverTimestamp(),
-            cheers: 0,
-            notesCount: 0,
-            participants: 0,
-            imageUrl: publicUrl,
-            cheeredBy: [],
-          });
-
-          // 2. Update the user's stats
-          const userDoc = await transaction.get(userRef);
-          if (!userDoc.exists()) {
-              transaction.set(userRef, { stats: { milestonesPosted: 1 } });
-          } else {
-              transaction.update(userRef, { 'stats.milestonesPosted': increment(1) });
-          }
-      });
-
-    } catch (error: any) {
-      console.error("Error adding document: ", error);
-      toast({
-        variant: 'destructive',
-        title: 'Error posting milestone',
-        description: error.message,
-      });
-    } finally {
-      setIsPosting(false);
-    }
-  };
   
   const getCategoryLabel = (value: string) => {
     return milestoneCategories.find(c => c.value === value)?.label || 'General';
@@ -442,7 +404,7 @@ export function MilestoneFeed() {
 
   return (
     <div className="space-y-6">
-      <PostInput onPost={handlePost} isPosting={isPosting} />
+      <PostInput />
 
       <div className="space-y-4">
         {isLoading ? (

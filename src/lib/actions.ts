@@ -4,8 +4,10 @@ import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/pe
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebase-admin';
+import { getStorage } from 'firebase-admin/storage';
+import { revalidatePath } from 'next/cache';
 
 // --- Personalized Action Plan Action ---
 
@@ -80,7 +82,6 @@ export async function runSimulationStepAction(
   const userProfile =
     "A student exploring career options. They are curious, motivated, and eager to understand the day-to-day realities of the job through practical, real-world scenarios.";
 
-  const db = getFirestore(adminApp!);
 
   try {
     // Step 1: Generate the simulation scenario
@@ -100,20 +101,19 @@ export async function runSimulationStepAction(
     
     // Only increment stats if it's the start of a new simulation
     if (!input.previousScenario) {
-        // This is a placeholder for a real user ID.
-        const userId = 'guest-user-id'; 
-        const userRef = db.collection('users').doc(userId);
-        
-        await db.runTransaction(async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            if (!userDoc.exists) {
-                // If the user document doesn't exist, create it.
-                transaction.set(userRef, { stats: { simulationsCompleted: 1 } });
-            } else {
-                const currentSims = userDoc.data()?.stats?.simulationsCompleted || 0;
-                transaction.update(userRef, { 'stats.simulationsCompleted': currentSims + 1 });
-            }
-        });
+        const userId = 'guest-user-id'; // This is a placeholder for a real user ID.
+        if (adminApp) {
+          const db = getFirestore(adminApp);
+          const userRef = db.collection('users').doc(userId);
+          await db.runTransaction(async (transaction) => {
+              const userDoc = await transaction.get(userRef);
+              if (!userDoc.exists) {
+                  transaction.set(userRef, { stats: { simulationsCompleted: 1 } });
+              } else {
+                  transaction.update(userRef, { 'stats.simulationsCompleted': FieldValue.increment(1) });
+              }
+          });
+        }
     }
 
     return { data: { simulation: simulationResult, audio: audioResult }, error: null };
@@ -121,4 +121,96 @@ export async function runSimulationStepAction(
     console.error(e);
     return { data: null, error: 'Failed to generate the next simulation step. Please try again later.' };
   }
+}
+
+
+// --- Create Milestone Post Action ---
+
+const createPostSchema = z.object({
+    content: z.string().min(1),
+    category: z.string().min(1),
+    userId: z.string(),
+    file: z.instanceof(File).optional(),
+});
+
+type CreatePostState = {
+    error: string | null;
+    success: boolean;
+}
+
+export async function createMilestonePostAction(prevState: CreatePostState, formData: FormData): Promise<CreatePostState> {
+    if (!adminApp) {
+        return { error: 'Firebase Admin SDK is not initialized. Cannot create post.', success: false };
+    }
+
+    const validatedFields = createPostSchema.safeParse({
+        content: formData.get('content'),
+        category: formData.get('category'),
+        userId: formData.get('userId'),
+        file: formData.get('file'),
+    });
+
+    if (!validatedFields.success) {
+        return { error: 'Invalid post data.', success: false };
+    }
+
+    const { content, category, userId, file } = validatedFields.data;
+
+    const db = getFirestore(adminApp);
+    const storage = getStorage(adminApp);
+    let publicUrl = '';
+    
+    try {
+        if (file && file.size > 0) {
+            const fileType = file.type.startsWith('image/') ? 'images' : 'videos';
+            const filePath = `${fileType}/${userId}/${Date.now()}-${file.name}`;
+            const fileRef = storage.bucket(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET).file(filePath);
+            
+            const fileBuffer = Buffer.from(await file.arrayBuffer());
+
+            await fileRef.save(fileBuffer, {
+                metadata: { contentType: file.type },
+            });
+            await fileRef.makePublic();
+            publicUrl = fileRef.publicUrl();
+        }
+
+        const postRef = db.collection("posts").doc();
+        const userRef = db.collection('users').doc(userId);
+
+        await db.runTransaction(async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+
+            // 1. Create the new post
+            transaction.set(postRef, {
+                content,
+                category,
+                author: {
+                    // In a real app, you might fetch this from the user doc or auth
+                    name: 'Guest User',
+                    avatar: null,
+                    uid: userId,
+                },
+                timestamp: FieldValue.serverTimestamp(),
+                cheers: 0,
+                notesCount: 0,
+                participants: 0,
+                imageUrl: publicUrl,
+                cheeredBy: [],
+            });
+
+            // 2. Update user stats
+            if (!userDoc.exists) {
+                transaction.set(userRef, { stats: { milestonesPosted: 1 } });
+            } else {
+                transaction.update(userRef, { 'stats.milestonesPosted': FieldValue.increment(1) });
+            }
+        });
+        
+        revalidatePath('/'); // Revalidate the feed page
+        return { error: null, success: true };
+    } catch (e: any) {
+        console.error("Error creating post:", e);
+        return { error: `Failed to create post: ${e.message}`, success: false };
+    }
 }
