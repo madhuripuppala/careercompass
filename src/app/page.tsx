@@ -20,8 +20,10 @@ const featureVariants = {
 
 const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
   <motion.div 
-    className="rounded-lg border bg-card p-6 text-center shadow-sm"
+    className="rounded-lg border bg-card p-6 text-center shadow-sm transition-shadow duration-300 hover:shadow-lg"
     variants={featureVariants}
+    whileHover={{ scale: 1.05, y: -5 }}
+    transition={{ type: 'spring', stiffness: 300, damping: 15 }}
   >
     <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
       {icon}
