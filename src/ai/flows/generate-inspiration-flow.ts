@@ -16,6 +16,7 @@ import {z} from 'genkit';
 const GenerateInspirationInputSchema = z.object({
   goals: z.string().describe("The user's career goals and objectives."),
   situation: z.string().describe("The user's current situation, including skills and constraints."),
+  education: z.string().describe("The user's educational background, including major and interests."),
   preferences: z.string().describe("The user's work preferences and values."),
   obstacles: z.string().describe("The user's challenges and obstacles."),
 });
@@ -49,6 +50,7 @@ Then, create a profile based on facts about this real person, but framed to be h
 **Student's Profile:**
 - **Their Goals:** {{{goals}}}
 - **Their Current Situation:** {{{situation}}}
+- **Their Educational Background:** {{{education}}}
 - **Their Preferences & Values:** {{{preferences}}}
 - **Their Obstacles & Challenges:** {{{obstacles}}}
 
@@ -73,6 +75,3 @@ const generateInspirationFlow = ai.defineFlow(
     return output!;
   }
 );
-
-
-

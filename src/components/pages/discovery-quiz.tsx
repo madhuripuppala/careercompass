@@ -28,6 +28,11 @@ const questions = [
     placeholder: 'e.g., "I\'m a computer science student with strong Python skills but limited real-world project experience. I can dedicate about 10 hours a week to learning."'
   },
   {
+    id: 'education',
+    text: 'What is your educational background? (Major, Subjects, Interests)',
+    placeholder: 'e.g., "I\'m studying computer science with a minor in psychology. I\'m particularly interested in artificial intelligence and human-computer interaction."'
+  },
+  {
     id: 'preferences',
     text: 'What are your preferences and values in a work environment?',
     placeholder: 'e.g., "I prefer collaborative, fast-paced environments. I am motivated by personal growth and making an impact. A healthy work-life balance is important to me."'
@@ -72,6 +77,7 @@ export function DiscoveryQuiz() {
             const result = await generateInspiration({
                 goals: answers.goals || '',
                 situation: answers.situation || '',
+                education: answers.education || '',
                 preferences: answers.preferences || '',
                 obstacles: answers.obstacles || '',
             });
