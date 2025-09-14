@@ -6,13 +6,15 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, ArrowRight, Loader2, Wand2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Loader2, Wand2, ArrowRightCircle } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { useToast } from '@/hooks/use-toast';
 import { generateInspiration, type GenerateInspirationOutput } from '@/ai/flows/generate-inspiration-flow';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '../ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Badge } from '../ui/badge';
+import { careers } from '@/lib/data';
+import Link from 'next/link';
 
 const questions = [
   {
@@ -43,6 +45,7 @@ export function DiscoveryQuiz() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [isPending, startTransition] = useTransition();
   const [inspiration, setInspiration] = useState<GenerateInspirationOutput | null>(null);
+  const [recommendedCareerId, setRecommendedCareerId] = useState<string | null>(null);
   const { toast } = useToast();
 
   const handleNext = () => {
@@ -64,6 +67,7 @@ export function DiscoveryQuiz() {
   const handleSubmit = () => {
     startTransition(async () => {
         setInspiration(null);
+        setRecommendedCareerId(null);
         try {
             const result = await generateInspiration({
                 goals: answers.goals || '',
@@ -73,11 +77,23 @@ export function DiscoveryQuiz() {
             });
 
             if (result) {
+                setInspiration(result);
                  toast({
                     title: "Inspiration Found!",
                     description: "Here is a profile of a real person to inspire your journey.",
                 });
-                setInspiration(result);
+
+                // Find a matching career from the static data to get an ID
+                const matchedCareer = careers.find(c => 
+                    result.keywords.some(keyword => 
+                        c.field.toLowerCase().includes(keyword.toLowerCase()) || 
+                        c.title.toLowerCase().includes(keyword.toLowerCase())
+                    )
+                );
+                if (matchedCareer) {
+                    setRecommendedCareerId(matchedCareer.id);
+                }
+
             } else {
                 throw new Error("The AI did not return an inspiration profile.");
             }
@@ -190,6 +206,16 @@ export function DiscoveryQuiz() {
               </div>
             </div>
           </CardContent>
+          {recommendedCareerId && (
+            <CardFooter>
+              <Link href={`/careers?recommendation=${recommendedCareerId}`} className="w-full" passHref>
+                <Button className="w-full" size="lg">
+                    View Similar Timelines
+                    <ArrowRightCircle className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+            </CardFooter>
+          )}
         </Card>
       )}
     </div>
