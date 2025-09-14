@@ -10,6 +10,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import {searchPublicFigure} from '@/ai/tools/search';
 import {z} from 'genkit';
 
 const GenerateInspirationInputSchema = z.object({
@@ -38,9 +39,12 @@ const prompt = ai.definePrompt({
   name: 'generateInspirationPrompt',
   input: {schema: GenerateInspirationInputSchema},
   output: {schema: GenerateInspirationOutputSchema},
+  tools: [searchPublicFigure],
   prompt: `You are an expert career mentor and biographer. Your task is to identify a real, well-known public figure (e.g., entrepreneur, tech leader, designer, artist) who would be a powerful source of inspiration for a student, based on their quiz answers.
 
-The profile you create must be based on facts about this real person, but framed to be highly relevant to the student's personal context.
+First, use the searchPublicFigure tool to find a suitable person based on the user's profile. You must use the tool.
+
+Then, create a profile based on facts about this real person, but framed to be highly relevant to the student's personal context.
 
 **Student's Profile:**
 - **Their Goals:** {{{goals}}}
@@ -69,4 +73,5 @@ const generateInspirationFlow = ai.defineFlow(
     return output!;
   }
 );
+
 
