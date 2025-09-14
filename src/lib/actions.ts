@@ -9,8 +9,6 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebase-admin';
 import { getStorage } from 'firebase-admin/storage';
 import { revalidatePath } from 'next/cache';
-import { getFirestore as getClientFirestore } from 'firebase/firestore';
-import { app } from '@/lib/firebase';
 
 // --- Personalized Action Plan Action ---
 
@@ -124,117 +122,51 @@ export async function runSimulationStepAction(
   }
 }
 
+// --- Upload Milestone Media Action ---
 
-// --- Create Milestone Post Action ---
-
-const createPostSchema = z.object({
-    content: z.string().min(1),
-    category: z.string().min(1),
+const uploadMediaSchema = z.object({
     userId: z.string(),
-    file: z.instanceof(File).optional(),
+    file: z.instanceof(File),
 });
 
-type CreatePostState = {
+type UploadMediaState = {
     error: string | null;
-    success: boolean;
+    publicUrl: string | null;
 }
 
-export async function createMilestonePostAction(prevState: CreatePostState, formData: FormData): Promise<CreatePostState> {
-    const validatedFields = createPostSchema.safeParse({
-        content: formData.get('content'),
-        category: formData.get('category'),
+export async function uploadMilestoneMediaAction(formData: FormData): Promise<UploadMediaState> {
+    if (!adminApp) {
+        console.warn('Firebase Admin SDK not initialized. Skipping file upload.');
+        return { error: 'File upload is not configured on the server.', publicUrl: null };
+    }
+
+    const validatedFields = uploadMediaSchema.safeParse({
         userId: formData.get('userId'),
         file: formData.get('file'),
     });
-
-    if (!validatedFields.success) {
-        return { error: 'Invalid post data.', success: false };
-    }
     
-    const { content, category, userId, file } = validatedFields.data;
-
-    if (!adminApp) {
-        console.warn('Firebase Admin SDK is not initialized. Cannot create post with stats update. Proceeding without it.');
-        // Fallback to a simpler creation method if admin is not available
-        try {
-          const { content, category, userId } = validatedFields.data;
-          const { collection, addDoc, serverTimestamp: clientServerTimestamp } = await import('firebase/firestore');
-
-          const db = getClientFirestore(app);
-          await addDoc(collection(db, "posts"), {
-              content,
-              category,
-              author: { name: 'Guest User', avatar: null, uid: userId },
-              timestamp: clientServerTimestamp(),
-              cheers: 0,
-              notesCount: 0,
-              imageUrl: '',
-              cheeredBy: [],
-          });
-           revalidatePath('/');
-           return { error: null, success: true };
-        } catch (e: any) {
-           console.error("Error creating post without admin SDK:", e);
-           return { error: `Failed to create post: ${e.message}`, success: false };
-        }
+    if (!validatedFields.success) {
+        return { error: 'Invalid file or user data.', publicUrl: null };
     }
 
-
-    const db = getFirestore(adminApp);
+    const { userId, file } = validatedFields.data;
     const storage = getStorage(adminApp);
-    let publicUrl = '';
     
     try {
-        if (file && file.size > 0) {
-            const fileType = file.type.startsWith('image/') ? 'images' : 'videos';
-            const filePath = `${fileType}/${userId}/${Date.now()}-${file.name}`;
-            const fileRef = storage.bucket(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET).file(filePath);
-            
-            const fileBuffer = Buffer.from(await file.arrayBuffer());
+        const filePath = `images/${userId}/${Date.now()}-${file.name}`;
+        const fileRef = storage.bucket(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET).file(filePath);
+        
+        const fileBuffer = Buffer.from(await file.arrayBuffer());
 
-            await fileRef.save(fileBuffer, {
-                metadata: { contentType: file.type },
-            });
-            await fileRef.makePublic();
-            publicUrl = fileRef.publicUrl();
-        }
-
-        const postRef = db.collection("posts").doc();
-        const userRef = db.collection('users').doc(userId);
-
-        await db.runTransaction(async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-
-            // 1. Create the new post
-            transaction.set(postRef, {
-                content,
-                category,
-                author: {
-                    // In a real app, you might fetch this from the user doc or auth
-                    name: 'Guest User',
-                    avatar: null,
-                    uid: userId,
-                },
-                timestamp: FieldValue.serverTimestamp(),
-                cheers: 0,
-                notesCount: 0,
-                participants: 0,
-                imageUrl: publicUrl,
-                cheeredBy: [],
-            });
-
-            // 2. Update user stats
-            if (!userDoc.exists) {
-                transaction.set(userRef, { stats: { milestonesPosted: 1 } });
-            } else {
-                transaction.update(userRef, { 'stats.milestonesPosted': FieldValue.increment(1) });
-            }
+        await fileRef.save(fileBuffer, {
+            metadata: { contentType: file.type },
         });
+        await fileRef.makePublic();
         
         revalidatePath('/'); // Revalidate the feed page
-        return { error: null, success: true };
+        return { error: null, publicUrl: fileRef.publicUrl() };
     } catch (e: any) {
-        console.error("Error creating post:", e);
-        return { error: `Failed to create post: ${e.message}`, success: false };
+        console.error("Error uploading file:", e);
+        return { error: `Failed to upload file: ${e.message}`, publicUrl: null };
     }
 }

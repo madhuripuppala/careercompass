@@ -2,16 +2,15 @@
 
 'use client';
 
-import { useState, useEffect, useRef, useActionState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle, Award, Loader2, MessageSquare, PlusCircle, Share2, Paperclip, Send, Users } from 'lucide-react';
-import { app, storage } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, getDoc, collectionGroup, writeBatch, runTransaction } from 'firebase/firestore';
-import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
+import { Award, Loader2, MessageSquare, Paperclip, Send } from 'lucide-react';
+import { app } from '@/lib/firebase';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, runTransaction } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatePresence, motion } from 'framer-motion';
-import { createMilestonePostAction } from '@/lib/actions';
+import { uploadMilestoneMediaAction } from '@/lib/actions';
 
 
 const milestoneCategories = [
@@ -58,44 +57,28 @@ type Note = {
     timestamp: any;
 };
 
-const initialState = {
-  error: null,
-  success: false,
-};
-
 function PostInput() {
-  const [state, formAction] = useActionState(createMilestonePostAction, initialState);
   const [content, setContent] = useState('');
   const [category, setCategory] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const [isPosting, setIsPosting] = useState(false);
 
-  useEffect(() => {
-    if (state.error) {
-      toast({ variant: 'destructive', title: 'Error posting milestone', description: state.error });
-      setIsPosting(false);
+  const resetForm = () => {
+    setContent('');
+    setCategory('');
+    setFile(null);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
     }
-    if (state.success) {
-      toast({ title: 'Milestone posted!' });
-      setContent('');
-      setCategory('');
-      setFile(null);
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-        setPreviewUrl(null);
-      }
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      formRef.current?.reset();
-      setIsPosting(false);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
-  }, [state, toast, previewUrl]);
+  };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0];
@@ -104,11 +87,7 @@ function PostInput() {
         URL.revokeObjectURL(previewUrl);
       }
       setFile(selectedFile);
-      if (selectedFile.type.startsWith('image/')) {
-        setPreviewUrl(URL.createObjectURL(selectedFile));
-      } else {
-        setPreviewUrl(null);
-      }
+      setPreviewUrl(URL.createObjectURL(selectedFile));
     }
   };
 
@@ -116,18 +95,74 @@ function PostInput() {
     fileInputRef.current?.click();
   }
 
-  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (content.trim() && category) {
-      setIsPosting(true);
-      const formData = new FormData(event.currentTarget);
-      formAction(formData);
+    if (!user || !content.trim() || !category) return;
+
+    setIsPosting(true);
+    
+    try {
+      let publicUrl = '';
+      if (file && file.size > 0) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('userId', user.uid);
+
+        const uploadResult = await uploadMilestoneMediaAction(formData);
+        if (uploadResult.error) {
+          throw new Error(uploadResult.error);
+        }
+        publicUrl = uploadResult.publicUrl || '';
+      }
+
+      const db = getFirestore(app);
+      const postData = {
+        content,
+        category,
+        author: {
+          name: user.displayName || 'Guest User',
+          avatar: user.photoURL,
+          uid: user.uid,
+        },
+        timestamp: serverTimestamp(),
+        cheers: 0,
+        notesCount: 0,
+        imageUrl: publicUrl,
+        cheeredBy: [],
+      };
+      
+      const userRef = doc(db, 'users', user.uid);
+      
+      await runTransaction(db, async (transaction) => {
+          const userDoc = await transaction.get(userRef);
+          if (!userDoc.exists()) {
+              transaction.set(userRef, { stats: { milestonesPosted: 1 } });
+          } else {
+              transaction.update(userRef, { 'stats.milestonesPosted': increment(1) });
+          }
+          
+          const postRef = doc(collection(db, "posts"));
+          transaction.set(postRef, postData);
+      });
+
+      toast({ title: 'Milestone posted successfully!' });
+      resetForm();
+
+    } catch (error: any) {
+      console.error("Error posting milestone:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Error posting milestone',
+        description: error.message || 'An unexpected error occurred.',
+      });
+    } finally {
+      setIsPosting(false);
     }
   };
 
   return (
     <Card className="overflow-hidden">
-      <form ref={formRef} onSubmit={handleFormSubmit}>
+      <form onSubmit={handleFormSubmit}>
         <CardContent className="p-4">
           <div className="flex items-start gap-4">
             <Avatar>
@@ -143,17 +178,10 @@ function PostInput() {
                 className="border-none focus-visible:ring-0 shadow-none text-base"
                 disabled={isPosting}
               />
-              <input type="hidden" name="category" value={category} />
-              {user && <input type="hidden" name="userId" value={user.uid} />}
               
               {previewUrl && (
                 <div className="mt-4">
                   <Image src={previewUrl} alt="Preview" width={400} height={400} className="rounded-lg object-cover max-h-96 w-auto" />
-                </div>
-              )}
-              {file && !previewUrl && (
-                <div className="mt-2 text-sm text-muted-foreground">
-                  Attached: {file.name}
                 </div>
               )}
             </div>
@@ -171,7 +199,7 @@ function PostInput() {
                       ))}
                   </SelectContent>
               </Select>
-              <input type="file" name="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
+              <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
               <Button type="button" variant="ghost" size="icon" onClick={handlePaperclipClick} disabled={isPosting}>
                   <Paperclip className="h-5 w-5" />
               </Button>
@@ -469,6 +497,3 @@ export function MilestoneFeed() {
     </div>
   );
 }
-
-
-    
