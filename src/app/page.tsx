@@ -64,9 +64,9 @@ export default function LandingPage() {
             </header>
             <main>
                 {/* Hero Section */}
-                <section className="container grid items-center gap-6 pb-8 pt-6 md:py-10">
+                <section className="container grid place-items-center gap-6 pb-8 pt-6 text-center md:py-10">
                 <motion.div 
-                    className="flex max-w-[980px] flex-col items-start gap-4"
+                    className="flex max-w-[980px] flex-col items-center gap-4"
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7 }}
