@@ -1,3 +1,4 @@
+
 export type Milestone = {
   id: string;
   title: string;
@@ -150,7 +151,7 @@ export const careers: Career[] = [
     ],
     roadmap: [
       { id: 'gd-r-1', title: 'Master the Design Basics', description: 'Deeply study typography, color theory, layout, and composition.', duration: '3 Months' },
-      { id: 'gd-r-2', title: 'Become an Adobe Creative Suite Pro', description: 'Gain expert-level skills in Photoshop, Illustrator, and InDesign.', duration: '4 Months' },
+      { id: 'gd-r-2', title: 'Become an Adobe Creative Suite Pro', description: 'Gain expert-level skills in Photoshop, Illustrator, and InDesign.', duration: '4-5 Months' },
       { id: 'gd-r-3', title: 'Develop a Personal Brand', description: 'Create your own unique visual style and brand identity.', duration: '2 Months' },
       { id: 'gd-r-4', title: 'Build a Strong Portfolio', description: 'Curate 8-10 of your best and most diverse design projects.', duration: '3 Months' },
       { id: 'gd-r-5', title: 'Learn about Client Work', description: 'Understand how to take feedback, manage deadlines, and communicate with clients.', duration: '2 Months' },
@@ -160,3 +161,5 @@ export const careers: Career[] = [
 ];
 
 export const getCareerById = (id: string) => careers.find(c => c.id === id);
+
+    
