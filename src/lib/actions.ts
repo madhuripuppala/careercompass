@@ -9,6 +9,8 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebase-admin';
 import { getStorage } from 'firebase-admin/storage';
 import { revalidatePath } from 'next/cache';
+import { getFirestore as getClientFirestore } from 'firebase/firestore';
+import { app } from '@/lib/firebase';
 
 // --- Personalized Action Plan Action ---
 
@@ -148,21 +150,22 @@ export async function createMilestonePostAction(prevState: CreatePostState, form
     if (!validatedFields.success) {
         return { error: 'Invalid post data.', success: false };
     }
+    
+    const { content, category, userId, file } = validatedFields.data;
 
     if (!adminApp) {
         console.warn('Firebase Admin SDK is not initialized. Cannot create post with stats update. Proceeding without it.');
         // Fallback to a simpler creation method if admin is not available
         try {
           const { content, category, userId } = validatedFields.data;
-          // Note: This simplified path will not support file uploads.
-          // The proper implementation requires storage access, which is better handled
-          // when the full admin SDK is configured.
-          const db = getFirestore(); // This will fail if even client SDK is not configured, but we assume it is.
-          await db.collection("posts").add({
+          const { collection, addDoc, serverTimestamp: clientServerTimestamp } = await import('firebase/firestore');
+
+          const db = getClientFirestore(app);
+          await addDoc(collection(db, "posts"), {
               content,
               category,
               author: { name: 'Guest User', avatar: null, uid: userId },
-              timestamp: FieldValue.serverTimestamp(),
+              timestamp: clientServerTimestamp(),
               cheers: 0,
               notesCount: 0,
               imageUrl: '',
@@ -176,8 +179,6 @@ export async function createMilestonePostAction(prevState: CreatePostState, form
         }
     }
 
-
-    const { content, category, userId, file } = validatedFields.data;
 
     const db = getFirestore(adminApp);
     const storage = getStorage(adminApp);
@@ -237,5 +238,3 @@ export async function createMilestonePostAction(prevState: CreatePostState, form
         return { error: `Failed to create post: ${e.message}`, success: false };
     }
 }
-
-    
