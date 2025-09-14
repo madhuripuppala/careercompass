@@ -1,11 +1,11 @@
-
 'use server';
 /**
- * @fileOverview A tool for searching for public figures.
+ * @fileOverview A tool for searching for public figures using the Google Custom Search API.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import fetch from 'node-fetch';
 
 export const searchPublicFigure = ai.defineTool(
   {
@@ -21,29 +21,51 @@ export const searchPublicFigure = ai.defineTool(
     }),
   },
   async (input) => {
-    // In a real application, this would call an external API like the
-    // Google Knowledge Graph Search API.
-    // For this prototype, we'll return a hardcoded, relevant example.
     console.log(`Searching for public figure with query: ${input.query}`);
-    
-    if (input.query.toLowerCase().includes('software') || input.query.toLowerCase().includes('engineer')) {
-      return {
-        name: 'Vikram Singh',
-        description: 'Senior Software Engineer at InnovateTech, known for his work on scalable cloud infrastructure.',
-        profileUrl: 'https://en.wikipedia.org/wiki/Software_engineering',
-      };
-    } else if (input.query.toLowerCase().includes('design')) {
-      return {
-        name: 'Ananya Joshi',
-        description: 'Lead Product Designer at CreativeMinds, specializing in user-centered mobile application design.',
-        profileUrl: 'https://en.wikipedia.org/wiki/User_experience_design',
-      };
-    } else {
-      return {
-        name: 'Aditya Mehta',
-        description: 'Principal Data Scientist at DataDriven Inc., an expert in predictive modeling and machine learning.',
-        profileUrl: 'https://en.wikipedia.org/wiki/Data_science',
-      };
+
+    const API_KEY = process.env.GOOGLE_CUSTOM_SEARCH_API_KEY || 'YOUR_API_KEY';
+    const CX_ID = process.env.GOOGLE_CUSTOM_SEARCH_CX_ID || 'YOUR_CX_ID';
+
+    if (API_KEY === 'YOUR_API_KEY' || CX_ID === 'YOUR_CX_ID') {
+        console.warn("Google Custom Search API key or CX ID not configured. Returning mock data.");
+        // Fallback to mock data if API keys are not set.
+        if (input.query.toLowerCase().includes('software') || input.query.toLowerCase().includes('engineer')) {
+            return {
+                name: 'Vikram Singh',
+                description: 'Senior Software Engineer at InnovateTech, known for his work on scalable cloud infrastructure.',
+                profileUrl: 'https://en.wikipedia.org/wiki/Software_engineering',
+            };
+        } else {
+            return {
+                name: 'Aditya Mehta',
+                description: 'Principal Data Scientist at DataDriven Inc., an expert in predictive modeling and machine learning.',
+                profileUrl: 'https://en.wikipedia.org/wiki/Data_science',
+            };
+        }
+    }
+
+    const url = `https://www.googleapis.com/customsearch/v1?key=${API_KEY}&cx=${CX_ID}&q=${encodeURIComponent(input.query)}`;
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) {
+            throw new Error(`Google Custom Search API request failed with status ${response.status}`);
+        }
+        const data: any = await response.json();
+
+        if (data.items && data.items.length > 0) {
+            const firstResult = data.items[0];
+            return {
+                name: firstResult.title,
+                description: firstResult.snippet,
+                profileUrl: firstResult.link,
+            };
+        } else {
+            throw new Error('No search results found.');
+        }
+    } catch (error) {
+        console.error('Error calling Google Custom Search API:', error);
+        throw new Error('Failed to retrieve search results.');
     }
   }
 );
