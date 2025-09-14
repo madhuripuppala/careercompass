@@ -25,12 +25,13 @@ import { ClientOnly } from '../client-only';
 
 
 const menuItems = [
-  { href: '/', label: 'Milestones', icon: Award },
+  { href: '/feed', label: 'Milestones', icon: Award },
   { href: '/quiz', label: 'Find Career', icon: Search },
   { href: '/careers', label: 'Inspiration', icon: Sparkles },
   { href: '/roadmap', label: 'My Roadmap', icon: MapIcon },
   { href: '/simulation', label: 'Day in a Life', icon: Briefcase },
   { href: '/study-room', label: 'Study Room', icon: Book },
+  { href: '/meetups', label: 'Meetups', icon: Calendar },
 ];
 
 export function AppSidebar() {
@@ -39,7 +40,7 @@ export function AppSidebar() {
   const { user } = useAuth();
   
   const isLinkActive = (href: string) => {
-    if (href === '/') return pathname === '/';
+    if (href === '/feed') return pathname === '/feed';
     // Special case for inspiration to avoid matching /careers/[id]
     if (href === '/careers') return pathname === '/careers';
     return pathname.startsWith(href);
@@ -57,7 +58,7 @@ export function AppSidebar() {
         <Link href="/" className="flex items-center gap-2.5">
           <Icons.logo className="h-7 w-7 text-primary" />
           <span className="text-lg font-semibold tracking-tight text-primary group-data-[collapsible=icon]:hidden">
-            Milestone
+            Career Compass
           </span>
         </Link>
       </SidebarHeader>

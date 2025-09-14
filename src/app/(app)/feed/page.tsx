@@ -1,6 +1,7 @@
+
 import { MilestoneFeed } from '@/components/pages/milestone-feed';
 
-export default function HomePage() {
+export default function FeedPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8">
       <div>

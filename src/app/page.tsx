@@ -1,0 +1,148 @@
+
+'use client';
+
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { ArrowRight, Briefcase, Map, Users, Wand2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Icons } from '@/components/icons';
+
+const featureVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: {
+      duration: 0.5
+    }
+  },
+};
+
+const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) => (
+  <motion.div 
+    className="rounded-lg border bg-card p-6 text-center shadow-sm"
+    variants={featureVariants}
+  >
+    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
+      {icon}
+    </div>
+    <h3 className="text-xl font-bold">{title}</h3>
+    <p className="mt-2 text-muted-foreground">{description}</p>
+  </motion.div>
+);
+
+export default function LandingPage() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-14 items-center">
+          <Link href="/" className="mr-6 flex items-center space-x-2">
+            <Icons.logo className="h-6 w-6 text-primary" />
+            <span className="font-bold sm:inline-block">
+              Career Compass
+            </span>
+          </Link>
+          <div className="flex flex-1 items-center justify-end space-x-4">
+            <nav className="flex items-center space-x-2">
+              <Button asChild>
+                <Link href="/feed">
+                  Enter App <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </nav>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        {/* Hero Section */}
+        <section className="container grid items-center gap-6 pb-8 pt-6 md:py-10">
+          <motion.div 
+            className="flex max-w-[980px] flex-col items-start gap-4"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7 }}
+          >
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
+              Navigate Your Career Path <br className="hidden sm:inline" />
+              with AI-Powered Guidance
+            </h1>
+            <p className="max-w-[700px] text-lg text-muted-foreground">
+              Career Compass is your personal AI mentor, helping you discover inspirational careers, create personalized roadmaps, and connect with a community of peers.
+            </p>
+          </motion.div>
+          <motion.div 
+            className="flex gap-4"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.2 }}
+          >
+            <Button asChild size="lg">
+              <Link href="/feed">Get Started</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg">
+              <Link href="/quiz">Find Your Career</Link>
+            </Button>
+          </motion.div>
+        </section>
+
+        {/* Features Section */}
+        <motion.section 
+          className="container space-y-6 py-8 md:py-12 lg:py-24"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ staggerChildren: 0.2 }}
+        >
+          <div className="mx-auto flex max-w-[58rem] flex-col items-center space-y-4 text-center">
+            <h2 className="text-3xl font-bold leading-[1.1] sm:text-3xl md:text-5xl">Features</h2>
+            <p className="max-w-[85%] leading-normal text-muted-foreground sm:text-lg sm:leading-7">
+              Everything you need to confidently start your professional journey.
+            </p>
+          </div>
+          <div className="mx-auto grid justify-center gap-4 sm:grid-cols-2 md:max-w-[64rem] md:grid-cols-3">
+            <FeatureCard 
+              icon={<Wand2 />} 
+              title="AI-Powered Inspiration"
+              description="Discover real-world professionals and career paths tailored to your interests and skills through our interactive quiz."
+            />
+            <FeatureCard 
+              icon={<Map />} 
+              title="Personalized Roadmaps"
+              description="Get a step-by-step action plan for any career milestone, complete with curated learning resources."
+            />
+             <FeatureCard 
+              icon={<Briefcase />} 
+              title="Career Simulations"
+              description="Experience a 'Day in the Life' of your dream job through interactive, AI-driven workplace scenarios."
+            />
+            <FeatureCard 
+              icon={<Users />} 
+              title="Community Feed"
+              description="Share your milestones, celebrate achievements, and get support from a community of ambitious peers."
+            />
+             <FeatureCard 
+              icon={<Users />} 
+              title="Study Rooms"
+              description="Collaborate in real-time with peers in virtual study rooms designed for interview prep and project work."
+            />
+             <FeatureCard 
+              icon={<ArrowRight />} 
+              title="And More..."
+              description="From deep-dive task plans to professional meetups, we've got you covered."
+            />
+          </div>
+        </motion.section>
+      </main>
+
+       {/* Footer */}
+      <footer className="border-t py-6 md:px-8 md:py-0">
+          <div className="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
+            <p className="text-center text-sm leading-loose text-muted-foreground md:text-left">
+              Built with Next.js, Firebase, and Google AI.
+            </p>
+          </div>
+      </footer>
+    </div>
+  );
+}
