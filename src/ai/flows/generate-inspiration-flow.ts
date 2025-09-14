@@ -21,11 +21,11 @@ const GenerateInspirationInputSchema = z.object({
 export type GenerateInspirationInput = z.infer<typeof GenerateInspirationInputSchema>;
 
 const GenerateInspirationOutputSchema = z.object({
-  name: z.string().describe("The full name of the fictional inspirational person."),
-  careerSummary: z.string().describe("A one-sentence summary of their career (e.g., 'Lead Product Designer at a top tech company')."),
-  backstory: z.string().describe("A short, relatable backstory about the person, highlighting how they started from a similar situation as the user."),
-  journey: z.string().describe("A paragraph describing their career journey, including key milestones and how they overcame challenges."),
-  advice: z.string().describe("A key piece of actionable advice for the user, directly addressing their stated goals and obstacles."),
+  name: z.string().describe("The full name of the real, public inspirational person."),
+  careerSummary: z.string().describe("A one-sentence summary of their career (e.g., 'Co-founder of Apple Inc. and visionary entrepreneur')."),
+  backstory: z.string().describe("A short, relatable backstory about the person, highlighting their early life or career beginnings, connecting to the user's situation."),
+  journey: z.string().describe("A paragraph describing their real career journey, including key milestones and how they overcame challenges relevant to the user."),
+  advice: z.string().describe("A key piece of actionable advice inspired by the person's known philosophies or famous quotes, tailored to the user's goals and obstacles."),
   keywords: z.array(z.string()).describe("A list of 3-5 keywords that describe the person's field or key skills (e.g., 'UI/UX Design', 'Entrepreneurship', 'Data Analytics')."),
 });
 export type GenerateInspirationOutput = z.infer<typeof GenerateInspirationOutputSchema>;
@@ -38,9 +38,9 @@ const prompt = ai.definePrompt({
   name: 'generateInspirationPrompt',
   input: {schema: GenerateInspirationInputSchema},
   output: {schema: GenerateInspirationOutputSchema},
-  prompt: `You are an expert career mentor and storyteller. Your task is to create a compelling, fictional-but-realistic profile of a successful individual to inspire a student.
+  prompt: `You are an expert career mentor and biographer. Your task is to identify a real, well-known public figure (e.g., entrepreneur, tech leader, designer, artist) who would be a powerful source of inspiration for a student, based on their quiz answers.
 
-The profile you create must be highly personalized based on the student's quiz answers.
+The profile you create must be based on facts about this real person, but framed to be highly relevant to the student's personal context.
 
 **Student's Profile:**
 - **Their Goals:** {{{goals}}}
@@ -49,14 +49,13 @@ The profile you create must be highly personalized based on the student's quiz a
 - **Their Obstacles & Challenges:** {{{obstacles}}}
 
 **Your Task:**
-Based on the student's profile, generate a fictional inspirational person.
-
-1.  **Name:** Create a realistic name.
-2.  **Career Summary:** Write a concise, one-sentence summary of their professional role.
-3.  **Backstory:** Craft a backstory that mirrors the user's current situation and obstacles. It should create a sense of "If they can do it, so can I."
-4.  **Journey:** Describe their career path. Show how they navigated from their starting point to their current success, implicitly showing how they overcame obstacles similar to the user's.
-5.  **Advice:** Provide a single, powerful piece of advice that is directly tailored to the user's stated goals and challenges. This should be the most impactful part of the profile.
-6.  **Keywords:** List 3-5 relevant keywords for their field or skills.`,
+1.  **Identify a Real Person:** Based on the student's profile, choose a single, real, public figure whose life and career would be most inspirational.
+2.  **Name:** Provide their full, real name.
+3.  **Career Summary:** Write a concise, one-sentence summary of their professional role and significance.
+4.  **Backstory:** Craft a brief backstory about their early life or career that might resonate with the user's current situation or obstacles.
+5.  **Journey:** Describe their actual career path. Highlight key milestones and challenges they overcame that align with the user's journey.
+6.  **Advice:** Synthesize a single, powerful piece of advice that reflects the public figure's known philosophies, quotes, or life lessons. Tailor it to be directly applicable to the user's stated goals and challenges.
+7.  **Keywords:** List 3-5 relevant keywords for their field or skills.`,
 });
 
 const generateInspirationFlow = ai.defineFlow(
@@ -70,3 +69,4 @@ const generateInspirationFlow = ai.defineFlow(
     return output!;
   }
 );
+

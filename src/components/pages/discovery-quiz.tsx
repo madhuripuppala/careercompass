@@ -18,25 +18,21 @@ const questions = [
   {
     id: 'goals',
     text: 'What are your primary career goals? (Your Objectives)',
-    type: 'textarea',
     placeholder: 'e.g., "Find a stable job in tech," "Start my own business," "Find a career that allows for creative expression and travel."'
   },
   {
     id: 'situation',
     text: 'Describe your current situation. (Skills, Resources, Constraints)',
-    type: 'textarea',
     placeholder: 'e.g., "I\'m a computer science student with strong Python skills but limited real-world project experience. I can dedicate about 10 hours a week to learning."'
   },
   {
     id: 'preferences',
     text: 'What are your preferences and values in a work environment?',
-    type: 'textarea',
     placeholder: 'e.g., "I prefer collaborative, fast-paced environments. I am motivated by personal growth and making an impact. A healthy work-life balance is important to me."'
   },
   {
     id: 'obstacles',
     text: 'What are your biggest obstacles or challenges right now?',
-    type: 'textarea',
     placeholder: 'e.g., "I\'m not sure which career path to choose," "I lack confidence in my skills," "I have a hard time staying motivated when learning on my own."'
   },
 ];
@@ -79,7 +75,7 @@ export function DiscoveryQuiz() {
             if (result) {
                  toast({
                     title: "Inspiration Found!",
-                    description: "Here is a profile to inspire your journey.",
+                    description: "Here is a profile of a real person to inspire your journey.",
                 });
                 setInspiration(result);
             } else {
@@ -106,7 +102,7 @@ export function DiscoveryQuiz() {
         <CardHeader>
           <CardTitle className="text-2xl">Career Discovery</CardTitle>
           <CardDescription>
-            Answer a few questions about yourself to find career paths that suit you.
+            Answer a few questions to get a personalized profile of a real-world inspirational figure.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -135,7 +131,7 @@ export function DiscoveryQuiz() {
                 {isFinalStep ? (
                    <Button onClick={handleSubmit} disabled={isPending || !answers[currentQuestion.id]}>
                      {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                     Find My Inspiration
+                     Find an Inspirational Figure
                    </Button>
                 ) : (
                     <Button onClick={handleNext} disabled={!answers[currentQuestion.id]}>
@@ -151,7 +147,7 @@ export function DiscoveryQuiz() {
       {isPending && !inspiration && (
         <div className="flex flex-col items-center justify-center text-center p-8 text-muted-foreground">
           <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-          <p className="font-semibold">Generating your personalized inspiration...</p>
+          <p className="font-semibold">Finding a real-world person to inspire you...</p>
           <p>This may take a moment.</p>
         </div>
       )}
