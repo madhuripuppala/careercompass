@@ -108,6 +108,18 @@ export function DiscoveryQuiz() {
     });
   }
 
+  const getExploreUrl = () => {
+    if (!inspiration) return '/careers';
+    
+    const profileData = Buffer.from(JSON.stringify(inspiration)).toString('base64');
+    let url = `/careers?profile_data=${encodeURIComponent(profileData)}`;
+
+    if (recommendedCareerId) {
+        url += `&recommendation_id=${recommendedCareerId}`;
+    }
+    return url;
+  }
+
   const currentQuestion = questions[step];
   const progress = ((step + 1) / questions.length) * 100;
   const isFinalStep = step === questions.length - 1;
@@ -116,7 +128,7 @@ export function DiscoveryQuiz() {
     <div className="space-y-8">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl">Career Discovery</CardTitle>
+          <CardTitle className="text-2xl">Find an Inspirational Figure</CardTitle>
           <CardDescription>
             Answer a few questions to get a personalized profile of a real-world inspirational figure.
           </CardDescription>
@@ -147,7 +159,7 @@ export function DiscoveryQuiz() {
                 {isFinalStep ? (
                    <Button onClick={handleSubmit} disabled={isPending || !answers[currentQuestion.id]}>
                      {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4" />}
-                     Find an Inspirational Figure
+                     Find my Inspiration
                    </Button>
                 ) : (
                     <Button onClick={handleNext} disabled={!answers[currentQuestion.id]}>
@@ -206,16 +218,14 @@ export function DiscoveryQuiz() {
               </div>
             </div>
           </CardContent>
-          {recommendedCareerId && (
-            <CardFooter>
-              <Link href={`/careers?recommendation=${recommendedCareerId}`} className="w-full" passHref>
-                <Button className="w-full" size="lg">
-                    View Similar Timelines
-                    <ArrowRightCircle className="ml-2 h-5 w-5" />
-                </Button>
-              </Link>
-            </CardFooter>
-          )}
+          <CardFooter>
+            <Link href={getExploreUrl()} className="w-full" passHref>
+              <Button className="w-full" size="lg">
+                  Explore Similar Careers
+                  <ArrowRightCircle className="ml-2 h-5 w-5" />
+              </Button>
+            </Link>
+          </CardFooter>
         </Card>
       )}
     </div>
