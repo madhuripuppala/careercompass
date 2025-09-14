@@ -5,10 +5,13 @@ import { generateActionPlan, type GenerateActionPlanOutput } from '@/ai/flows/pe
 import { interactiveCareerSimulation, type InteractiveCareerSimulationOutput } from '@/ai/flows/interactive-career-simulation';
 import { textToSpeech, type TextToSpeechOutput } from '@/ai/flows/tts';
 import { z } from 'zod';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, addDoc, collection, doc, runTransaction } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/firebase-admin';
 import { getStorage } from 'firebase-admin/storage';
 import { revalidatePath } from 'next/cache';
+import { app } from '@/lib/firebase';
+import { getFirestore as getClientFirestore } from 'firebase/firestore';
+
 
 // --- Personalized Action Plan Action ---
 
