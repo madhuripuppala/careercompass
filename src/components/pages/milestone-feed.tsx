@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Award, Loader2, MessageSquare, Paperclip, Send } from 'lucide-react';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, runTransaction } from 'firebase/firestore';
+import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, doc, updateDoc, increment, arrayUnion, arrayRemove, setDoc } from 'firebase/firestore';
 import { formatDistanceToNow } from 'date-fns';
 import { useAuth } from '@/context/auth-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -131,19 +131,13 @@ function PostInput() {
         cheeredBy: [],
       };
       
-      const userRef = doc(db, 'users', user.uid);
+      await addDoc(collection(db, "posts"), postData);
       
-      await runTransaction(db, async (transaction) => {
-          const userDoc = await transaction.get(userRef);
-          if (!userDoc.exists()) {
-              transaction.set(userRef, { stats: { milestonesPosted: 1 } });
-          } else {
-              transaction.update(userRef, { 'stats.milestonesPosted': increment(1) });
-          }
-          
-          const postRef = doc(collection(db, "posts"));
-          transaction.set(postRef, postData);
-      });
+      const userRef = doc(db, 'users', user.uid);
+      await setDoc(userRef, { 
+        stats: { milestonesPosted: increment(1) } 
+      }, { merge: true });
+
 
       toast({ title: 'Milestone posted successfully!' });
       resetForm();
