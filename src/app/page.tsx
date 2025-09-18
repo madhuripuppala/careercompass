@@ -170,73 +170,75 @@ export default function LandingPage() {
                     viewport={{ once: true, amount: 0.3 }}
                     variants={sectionVariants}
                 >
-                    <div className="mx-auto max-w-3xl space-y-6">
-                    <div className="text-center">
-                        <h2 className="text-3xl font-bold">Contact Us</h2>
-                        <p className="mt-2 text-muted-foreground">Have questions? We'd love to hear from you.</p>
-                    </div>
-                    <Card>
-                        <CardContent className="p-6">
+                    <div className="mx-auto grid max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
+                        <div className="space-y-4">
+                            <h2 className="text-3xl font-bold">Contact Us</h2>
+                            <p className="text-muted-foreground">
+                                Have a question, a partnership proposal, or just want to say hello? We'd love to hear from you. Fill out the form, and our team will get back to you as soon as possible.
+                            </p>
+                        </div>
                         <form className="space-y-4">
                             <div className="space-y-2">
-                            <Label htmlFor="contact-name">Name</Label>
-                            <Input id="contact-name" placeholder="Your Name" />
+                                <Label htmlFor="contact-name">Name</Label>
+                                <Input id="contact-name" placeholder="Your Name" />
                             </div>
                             <div className="space-y-2">
-                            <Label htmlFor="contact-email">Email</Label>
-                            <Input id="contact-email" type="email" placeholder="your@email.com" />
+                                <Label htmlFor="contact-email">Email</Label>
+                                <Input id="contact-email" type="email" placeholder="your@email.com" />
                             </div>
                             <div className="space-y-2">
-                            <Label htmlFor="contact-message">Message</Label>
-                            <Textarea id="contact-message" placeholder="Your message..." />
+                                <Label htmlFor="contact-message">Message</Label>
+                                <Textarea id="contact-message" placeholder="Your message..." />
                             </div>
                             <Button type="submit" className="w-full">
-                            <Mail className="mr-2 h-4 w-4" /> Send Message
+                                <Mail className="mr-2 h-4 w-4" /> Send Message
                             </Button>
                         </form>
-                        </CardContent>
-                    </Card>
                     </div>
                 </motion.section>
 
                 {/* Feedback Section */}
                 <motion.section
-                    className="container py-8 md:py-12 lg:py-24"
+                    className="bg-muted/50 py-8 md:py-12 lg:py-24"
                     initial="hidden"
                     whileInView="visible"
                     viewport={{ once: true, amount: 0.3 }}
                     variants={sectionVariants}
                 >
-                    <div className="mx-auto max-w-3xl space-y-6">
-                    <div className="text-center">
-                        <h2 className="text-3xl font-bold">Share Your Feedback</h2>
-                        <p className="mt-2 text-muted-foreground">Help us improve Career Compass.</p>
-                    </div>
-                    <Card>
-                        <CardContent className="p-6">
-                        <form className="space-y-4">
-                            <div className="space-y-2">
-                            <Label htmlFor="feedback-name">Name</Label>
-                            <Input id="feedback-name" placeholder="Your Name" />
-                            </div>
-                            <div className="space-y-2">
-                            <Label htmlFor="feedback-category">Category</Label>
-                            <select id="feedback-category" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                                <option>General Feedback</option>
-                                <option>Bug Report</option>
-                                <option>Feature Request</option>
-                            </select>
-                            </div>
-                            <div className="space-y-2">
-                            <Label htmlFor="feedback-message">Feedback</Label>
-                            <Textarea id="feedback-message" placeholder="Your feedback..." />
-                            </div>
-                            <Button type="submit" className="w-full">
-                            <MessageSquare className="mr-2 h-4 w-4" /> Submit Feedback
-                            </Button>
-                        </form>
-                        </CardContent>
-                    </Card>
+                    <div className="container mx-auto max-w-3xl space-y-6">
+                        <div className="text-center">
+                            <h2 className="inline-flex items-center gap-2 text-3xl font-bold">
+                                <MessageSquare className="h-8 w-8 text-primary" />
+                                Share Your Feedback
+                            </h2>
+                            <p className="mt-2 text-muted-foreground">Help us improve Career Compass. Your insights are valuable.</p>
+                        </div>
+                        <Card>
+                            <CardContent className="p-6">
+                                <form className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label htmlFor="feedback-name">Name</Label>
+                                        <Input id="feedback-name" placeholder="Your Name (Optional)" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="feedback-category">Category</Label>
+                                        <select id="feedback-category" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
+                                            <option>General Feedback</option>
+                                            <option>Bug Report</option>
+                                            <option>Feature Request</option>
+                                            <option>UI/UX Suggestion</option>
+                                        </select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="feedback-message">Feedback</Label>
+                                        <Textarea id="feedback-message" placeholder="Your detailed feedback..." />
+                                    </div>
+                                    <Button type="submit" className="w-full">
+                                        Submit Feedback
+                                    </Button>
+                                </form>
+                            </CardContent>
+                        </Card>
                     </div>
                 </motion.section>
 
