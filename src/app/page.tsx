@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Briefcase, Mail, MessageSquare, Users, Wand2 } from 'lucide-react';
+import { ArrowRight, Briefcase, Mail, MessageSquare, Users, Wand2, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
@@ -13,6 +13,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/layout/sidebar';
 import { AuthProvider } from '@/context/auth-context';
+import { useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 const featureVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -53,6 +58,53 @@ const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode, titl
 );
 
 export default function LandingPage() {
+    const { toast } = useToast();
+    const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+    const [feedbackForm, setFeedbackForm] = useState({ name: '', category: 'General Feedback', message: '' });
+    const [isContactLoading, setIsContactLoading] = useState(false);
+    const [isFeedbackLoading, setIsFeedbackLoading] = useState(false);
+
+    const handleContactChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        setContactForm({ ...contactForm, [e.target.id]: e.target.value });
+    };
+
+    const handleFeedbackChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        setFeedbackForm({ ...feedbackForm, [e.target.id.replace('feedback-', '')]: e.target.value });
+    };
+    
+    const handleFeedbackCategoryChange = (value: string) => {
+        setFeedbackForm({ ...feedbackForm, category: value });
+    };
+
+    const handleContactSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setIsContactLoading(true);
+        // Simulate API call
+        setTimeout(() => {
+            setIsContactLoading(false);
+            toast({
+                title: 'Message Sent!',
+                description: "Thanks for reaching out. We'll get back to you shortly.",
+            });
+            setContactForm({ name: '', email: '', message: '' });
+        }, 1500);
+    };
+
+    const handleFeedbackSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setIsFeedbackLoading(true);
+        // Simulate API call
+        setTimeout(() => {
+            setIsFeedbackLoading(false);
+            toast({
+                title: 'Feedback Submitted!',
+                description: "Thank you for helping us improve Career Compass.",
+            });
+            setFeedbackForm({ name: '', category: 'General Feedback', message: '' });
+        }, 1500);
+    };
+
+
   return (
     <AuthProvider>
       <SidebarProvider>
@@ -177,21 +229,22 @@ export default function LandingPage() {
                                 Have a question, a partnership proposal, or just want to say hello? We'd love to hear from you. Fill out the form, and our team will get back to you as soon as possible.
                             </p>
                         </div>
-                        <form className="space-y-4">
+                        <form className="space-y-4" onSubmit={handleContactSubmit}>
                             <div className="space-y-2">
-                                <Label htmlFor="contact-name">Name</Label>
-                                <Input id="contact-name" placeholder="Your Name" />
+                                <Label htmlFor="name">Name</Label>
+                                <Input id="name" placeholder="Your Name" value={contactForm.name} onChange={handleContactChange} disabled={isContactLoading} required />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="contact-email">Email</Label>
-                                <Input id="contact-email" type="email" placeholder="your@email.com" />
+                                <Label htmlFor="email">Email</Label>
+                                <Input id="email" type="email" placeholder="your@email.com" value={contactForm.email} onChange={handleContactChange} disabled={isContactLoading} required />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="contact-message">Message</Label>
-                                <Textarea id="contact-message" placeholder="Your message..." />
+                                <Label htmlFor="message">Message</Label>
+                                <Textarea id="message" placeholder="Your message..." value={contactForm.message} onChange={handleContactChange} disabled={isContactLoading} required />
                             </div>
-                            <Button type="submit" className="w-full">
-                                <Mail className="mr-2 h-4 w-4" /> Send Message
+                            <Button type="submit" className="w-full" disabled={isContactLoading}>
+                                {isContactLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+                                {isContactLoading ? 'Sending...' : 'Send Message'}
                             </Button>
                         </form>
                     </div>
@@ -215,26 +268,32 @@ export default function LandingPage() {
                         </div>
                         <Card>
                             <CardContent className="p-6">
-                                <form className="space-y-4">
+                                <form className="space-y-4" onSubmit={handleFeedbackSubmit}>
                                     <div className="space-y-2">
                                         <Label htmlFor="feedback-name">Name</Label>
-                                        <Input id="feedback-name" placeholder="Your Name (Optional)" />
+                                        <Input id="feedback-name" placeholder="Your Name (Optional)" value={feedbackForm.name} onChange={handleFeedbackChange} disabled={isFeedbackLoading} />
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="feedback-category">Category</Label>
-                                        <select id="feedback-category" className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-transparent px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50">
-                                            <option>General Feedback</option>
-                                            <option>Bug Report</option>
-                                            <option>Feature Request</option>
-                                            <option>UI/UX Suggestion</option>
-                                        </select>
+                                        <Select onValueChange={handleFeedbackCategoryChange} value={feedbackForm.category} disabled={isFeedbackLoading}>
+                                            <SelectTrigger id="feedback-category">
+                                                <SelectValue placeholder="Select a category" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="General Feedback">General Feedback</SelectItem>
+                                                <SelectItem value="Bug Report">Bug Report</SelectItem>
+                                                <SelectItem value="Feature Request">Feature Request</SelectItem>
+                                                <SelectItem value="UI/UX Suggestion">UI/UX Suggestion</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="space-y-2">
                                         <Label htmlFor="feedback-message">Feedback</Label>
-                                        <Textarea id="feedback-message" placeholder="Your detailed feedback..." />
+                                        <Textarea id="feedback-message" placeholder="Your detailed feedback..." value={feedbackForm.message} onChange={handleFeedbackChange} disabled={isFeedbackLoading} required />
                                     </div>
-                                    <Button type="submit" className="w-full">
-                                        Submit Feedback
+                                    <Button type="submit" className="w-full" disabled={isFeedbackLoading}>
+                                        {isFeedbackLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                        {isFeedbackLoading ? 'Submitting...' : 'Submit Feedback'}
                                     </Button>
                                 </form>
                             </CardContent>
@@ -257,3 +316,5 @@ export default function LandingPage() {
     </AuthProvider>
   );
 }
+
+    
