@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Briefcase, Mail, MessageSquare, Users, Wand2, Loader2 } from 'lucide-react';
+import { ArrowRight, Briefcase, Mail, MessageSquare, Users, Wand2, Loader2, Twitter, Github, Linkedin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
@@ -304,11 +304,39 @@ export default function LandingPage() {
             </main>
 
             {/* Footer */}
-            <footer className="border-t py-6 md:px-8 md:py-0">
-                <div className="container flex flex-col items-center justify-between gap-4 md:h-24 md:flex-row">
-                    <p className="text-center text-sm leading-loose text-muted-foreground md:text-left">
-                        Built with Next.js, Firebase, and Google AI.
-                    </p>
+            <footer className="border-t bg-muted/50">
+                <div className="container py-8">
+                    <div className="flex flex-col-reverse items-center justify-between gap-8 md:flex-row">
+                        <div className="text-center text-sm text-muted-foreground md:text-left">
+                            <p>&copy; {new Date().getFullYear()} Career Compass. All Rights Reserved.</p>
+                            <p className="mt-1">Built with Next.js, Firebase, and Google AI.</p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <Button variant="ghost" size="icon" asChild>
+                                <Link href="#" aria-label="Twitter">
+                                    <Twitter className="h-5 w-5" />
+                                </Link>
+                            </Button>
+                             <Button variant="ghost" size="icon" asChild>
+                                <Link href="#" aria-label="GitHub">
+                                    <Github className="h-5 w-5" />
+                                </Link>
+                            </Button>
+                             <Button variant="ghost" size="icon" asChild>
+                                <Link href="#" aria-label="LinkedIn">
+                                    <Linkedin className="h-5 w-5" />
+                                </Link>
+                            </Button>
+                        </div>
+                    </div>
+                     <div className="mt-8 flex items-center justify-center gap-6 border-t pt-8 text-sm">
+                        <Link href="#" className="text-muted-foreground hover:text-foreground">
+                            Terms of Service
+                        </Link>
+                        <Link href="#" className="text-muted-foreground hover:text-foreground">
+                            Privacy Policy
+                        </Link>
+                    </div>
                 </div>
             </footer>
         </SidebarInset>
