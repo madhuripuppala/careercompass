@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI flow for recommending a career based on user quiz answers.
@@ -8,6 +9,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 import { careers } from '@/lib/data';
 
@@ -36,6 +38,7 @@ export async function getCareerRecommendation(input: RecommendationInput): Promi
 
 const recommendationPrompt = ai.definePrompt({
   name: 'recommendationPrompt',
+  model: googleAI.model('gemini-1.5-flash'),
   input: { schema: RecommendationInputSchema },
   output: { schema: RecommendationOutputSchema },
   prompt: `

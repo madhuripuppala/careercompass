@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A flow for generating a detailed, actionable checklist for a given task.
@@ -8,6 +9,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 
 // Input and Output Schemas
@@ -46,6 +48,7 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
 // Genkit Prompt
 const deepDivePrompt = ai.definePrompt({
   name: 'deepDivePrompt',
+  model: googleAI.model('gemini-1.5-flash'),
   input: { schema: DeepDiveInputSchema },
   output: { schema: DeepDiveOutputSchema },
   prompt: `
@@ -58,9 +61,9 @@ const deepDivePrompt = ai.definePrompt({
     Based on this task, generate a structured deep dive plan with the following components:
     1.  **Introduction**: Write a brief, encouraging introduction (2-3 sentences) that frames the task and motivates the user.
     2.  **Actionable Checklist**: Create a list of 3-5 concrete, actionable steps. For each step:
-        *   Provide a clear `title`.
-        *   Write a detailed `description` explaining what to do and why it's important.
-        *   Suggest 1-2 high-quality `resources` (like YouTube videos, articles, or well-known courses) that would help with this specific step. For each resource, provide a title, a valid URL, the type of resource, and a short description of its value.
+        *   Provide a clear \`title\`.
+        *   Write a detailed \`description\` explaining what to do and why it's important.
+        *   Suggest 1-2 high-quality \`resources\` (like YouTube videos, articles, or well-known courses) that would help with this specific step. For each resource, provide a title, a valid URL, the type of resource, and a short description of its value.
     3.  **Conclusion**: End with a short (1-2 sentences) concluding remark to encourage the user to get started.
 
     Ensure the tone is supportive and empowering. The output must be in the specified JSON format.
