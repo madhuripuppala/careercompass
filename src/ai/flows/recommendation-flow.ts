@@ -11,6 +11,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { careers } from '@/lib/data';
+import { googleAI } from '@genkit-ai/googleai';
 
 // Create a simple array of career IDs and titles for the prompt
 const availableCareers = careers.map(c => ({ id: c.id, title: c.title, description: c.description }));
@@ -37,7 +38,7 @@ export async function getCareerRecommendation(input: RecommendationInput): Promi
 
 const recommendationPrompt = ai.definePrompt({
   name: 'recommendationPrompt',
-  model: 'googleai/gemini-1.5-flash',
+  model: googleAI('gemini-1.5-flash'),
   input: { schema: RecommendationInputSchema },
   output: { schema: RecommendationOutputSchema },
   prompt: `
