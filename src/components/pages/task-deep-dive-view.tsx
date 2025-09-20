@@ -29,8 +29,9 @@ function ResourceCard({ title, url, type, description }: DeepDiveOutput['actiona
     book: Book,
   }[type] || Lightbulb;
 
-  const isUdemyCourse = url.includes('udemy.com');
-  const imageUrl = isUdemyCourse ? `https://img-c.udemycdn.com/course/480x270/${url.split('/')[4]}_${url.split('/')[5]}` : null;
+  const isYoutubeVideo = url.includes('youtube.com') || url.includes('youtu.be');
+  const videoId = isYoutubeVideo ? new URL(url).searchParams.get('v') : null;
+  const imageUrl = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
   
   const getHostname = (url: string) => {
     try {

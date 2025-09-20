@@ -40,8 +40,17 @@ const nextConfig: NextConfig = {
         hostname: 'img.youtube.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'img-c.udemycdn.com',
+        port: '',
+        pathname: '/**',
       }
     ],
+  },
+  experimental: {
+    allowedDevOrigins: ['*'],
   },
 };
 
