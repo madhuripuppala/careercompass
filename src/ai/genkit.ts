@@ -1,6 +1,6 @@
 'use server';
 
-import { genkit, defineSecret } from 'genkit';
+import { genkit } from 'genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import next from '@genkit-ai/next';
 
@@ -11,7 +11,5 @@ export const ai = genkit({
       apiVersion: 'v1beta',
     }),
   ],
-  secrets: [
-    defineSecret('GEMINI_API_KEY')
-  ],
+  secrets: ['GEMINI_API_KEY'],
 });
