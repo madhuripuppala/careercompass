@@ -274,7 +274,7 @@ function NotesSection({ postId }: { postId: string }) {
                 notes.map(note => (
                     <div key={note.id} className="flex items-start gap-3">
                         <Avatar className="h-8 w-8">
-                            <AvatarImage src={note.author.avatar || undefined} />
+                            <AvatarImage src={note.author?.avatar || undefined} />
                             <AvatarFallback>{getUsername(note.author).charAt(0).toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 rounded-lg bg-muted px-3 py-2">
@@ -437,7 +437,7 @@ export function MilestoneFeed() {
           <Card key={post.id} className="overflow-hidden">
              <CardHeader className="p-4 flex-row items-center gap-3 space-y-0">
                 <Avatar>
-                  <AvatarImage src={post.author.avatar || undefined} alt={getUsername(post.author)} />
+                  <AvatarImage src={post.author?.avatar || undefined} alt={getUsername(post.author)} />
                   <AvatarFallback>{getUsername(post.author).charAt(0).toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
