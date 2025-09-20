@@ -1,5 +1,5 @@
 
 import next from 'next';
-import config from '../../next.config.mjs';
+import config from '../../next.config.js';
 
 export default next(config);
