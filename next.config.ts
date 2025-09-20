@@ -46,6 +46,12 @@ const nextConfig: NextConfig = {
         hostname: 'img-c.udemycdn.com',
         port: '',
         pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.udemy.com',
+        port: '',
+        pathname: '/**',
       }
     ],
   },
