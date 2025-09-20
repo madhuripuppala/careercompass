@@ -1,8 +1,9 @@
-import { genkit } from 'genkit';
+'use server';
+
+import { genkit, defineSecret } from 'genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import { next } from '@genkit-ai/next';
 
-import { defineSecret } from 'genkit/config';
 
 defineSecret('GEMINI_API_KEY');
 
