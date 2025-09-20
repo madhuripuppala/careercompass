@@ -9,7 +9,6 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'genkit';
 
 // Input and Output Schemas
@@ -48,7 +47,7 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
 // Genkit Prompt
 const deepDivePrompt = ai.definePrompt({
   name: 'deepDivePrompt',
-  model: googleAI.model('gemini-1.5-flash'),
+  model: 'googleai/gemini-1.5-flash',
   input: { schema: DeepDiveInputSchema },
   output: { schema: DeepDiveOutputSchema },
   prompt: `
