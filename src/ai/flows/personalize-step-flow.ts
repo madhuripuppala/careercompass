@@ -1,0 +1,65 @@
+
+'use server';
+/**
+ * @fileOverview An AI flow for generating a personalized plan for a roadmap step.
+ *
+ * - getPersonalizedStep - A function that returns a detailed plan for a given task.
+ * - PersonalizeStepInput - The input type for the getPersonalizedStep function.
+ * - PersonalizedStep - The output type for the getPersonalizedStep function.
+ */
+
+import { ai } from '@/ai/genkit';
+import { z } from 'zod';
+
+const PersonalizeStepInputSchema = z.object({
+  task: z.string().describe('The high-level task or roadmap milestone to be broken down.'),
+});
+export type PersonalizeStepInput = z.infer<typeof PersonalizeStepInputSchema>;
+
+const ActionStepSchema = z.object({
+    title: z.string().describe('The concise title of the action step.'),
+    description: z.string().describe('A brief, one-to-two sentence description of what this step involves.'),
+});
+
+const PersonalizedStepSchema = z.object({
+  introduction: z.string().describe('A brief, encouraging paragraph introducing the action plan.'),
+  steps: z.array(ActionStepSchema).describe('A list of 3-5 concrete action steps to accomplish the task.'),
+});
+export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
+
+const personalizePrompt = ai.definePrompt({
+    name: 'personalizePrompt',
+    input: { schema: PersonalizeStepInputSchema },
+    output: { schema: PersonalizedStepSchema },
+    prompt: `
+    You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
+
+    The user wants to accomplish the following task:
+    "{{{task}}}"
+
+    Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
+    For each step, provide a clear title and a brief description.
+  `,
+});
+
+const personalizeStepFlow = ai.defineFlow(
+  {
+    name: 'personalizeStepFlow',
+    inputSchema: PersonalizeStepInputSchema,
+    outputSchema: PersonalizedStepSchema,
+  },
+  async (input) => {
+    const { output } = await personalizePrompt(input);
+    if (!output) {
+      throw new Error("The AI returned an invalid plan. Please try again.");
+    }
+    return output;
+  }
+);
+
+
+export async function getPersonalizedStep(
+  input: PersonalizeStepInput
+): Promise<PersonalizedStep> {
+  return personalizeStepFlow(input);
+}
