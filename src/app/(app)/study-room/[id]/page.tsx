@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { notFound, useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
-import { Loader2, Mic, MicOff, VideoIcon, VideoOff, PhoneOff, Users } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -53,8 +53,9 @@ export default function StudyRoomVideoPage() {
             try {
                 await loadJitsiScript();
                 const domain = 'meet.jit.si';
+                const jitsiRoomName = `CareerCompass-Room-${roomName.replace(/[^a-zA-Z0-9_-]/g, '')}`;
                 const options = {
-                    roomName: `CareerCompass-${roomName}`,
+                    roomName: jitsiRoomName,
                     width: '100%',
                     height: '100%',
                     parentNode: jitsiContainerRef.current,
@@ -75,7 +76,12 @@ export default function StudyRoomVideoPage() {
                 jitsiApi.current = new window.JitsiMeetExternalAPI(domain, options);
                 
                 jitsiApi.current.on('videoConferenceLeft', () => {
-                    router.push('/study-room');
+                    // Redirect based on whether it was a study room or meetup
+                    if (router.pathname?.includes('study-room')) {
+                        router.push('/study-room');
+                    } else {
+                        router.push('/meetups');
+                    }
                 });
                 
                 setLoading(false);
@@ -87,7 +93,7 @@ export default function StudyRoomVideoPage() {
                 toast({
                     variant: 'destructive',
                     title: 'Error',
-                    description: 'Could not initialize the study room.'
+                    description: 'Could not initialize the video room.'
                 })
             }
         };
@@ -103,7 +109,7 @@ export default function StudyRoomVideoPage() {
         return (
             <div className="flex flex-col items-center justify-center gap-4 h-full p-8">
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                <p className="font-medium text-muted-foreground">Preparing study room...</p>
+                <p className="font-medium text-muted-foreground">Preparing video room...</p>
             </div>
         );
     }
@@ -115,7 +121,7 @@ export default function StudyRoomVideoPage() {
                 <AlertDescription>
                    {error}
                    <div className="mt-4">
-                       <Button variant="outline" onClick={() => router.push('/study-room')}>Go Back</Button>
+                       <Button variant="outline" onClick={() => router.back()}>Go Back</Button>
                    </div>
                 </AlertDescription>
             </Alert>

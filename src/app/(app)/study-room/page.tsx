@@ -3,7 +3,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Users, PlusCircle, Loader2 } from 'lucide-react';
@@ -70,7 +69,7 @@ export default function StudyRoomPage() {
             id: doc.id,
             title: data.title,
             topic: data.topic,
-            members: data.members || 1, 
+            members: data.members || 0,
             capacity: data.capacity || 10,
             createdBy: data.createdBy,
           });
@@ -102,7 +101,7 @@ export default function StudyRoomPage() {
                   title: roomTitle,
                   topic: roomTopic || 'General',
                   capacity: memberLimit[0],
-                  members: 0, // Start with 0, joining will increment
+                  members: 0,
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
                   creatorName: getUsername(user),
