@@ -344,7 +344,7 @@ export function MilestoneFeed() {
         const data = doc.data();
         const post = {
             id: doc.id,
-            author: data.author,
+            author: data.author || { name: 'Anonymous', avatar: null, uid: 'anon' },
             content: data.content || data.action, 
             category: data.category || 'career', 
             timestamp: data.timestamp,
