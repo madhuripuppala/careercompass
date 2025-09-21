@@ -108,11 +108,11 @@ export default function LandingPage() {
 
   return (
     <AuthProvider>
-      <SidebarProvider>
+      <SidebarProvider defaultOpen={false}>
         <AppSidebar />
         <SidebarInset>
             <header className="sticky top-0 z-10 flex h-[57px] items-center gap-2 border-b bg-background/80 px-4 backdrop-blur-sm">
-                <SidebarTrigger className="md:hidden" />
+                <SidebarTrigger />
                 <h1 className="text-xl font-semibold tracking-tight">Career Compass</h1>
             </header>
             <main>
@@ -342,5 +342,3 @@ export default function LandingPage() {
     </AuthProvider>
   );
 }
-
-    
