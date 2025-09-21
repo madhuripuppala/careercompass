@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Briefcase, Loader2, RefreshCw } from 'lucide-react';
@@ -24,8 +24,7 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isChoosing, setIsChoosing] = useState(false);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
-  useState(() => {
+  useEffect(() => {
     const startSimulation = async () => {
       setIsLoading(true);
       try {
@@ -46,7 +45,7 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
       }
     };
     startSimulation();
-  });
+  }, [careerDetails, toast]);
   
   const handleChoice = async (choice: { id: string; text: string }) => {
     if (!currentStep) return;
