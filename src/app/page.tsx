@@ -128,11 +128,11 @@ export default function LandingPage() {
           </header>
           <main className="flex-1">
               {/* Hero Section */}
-              <section className="container grid grid-cols-1 items-center gap-8 pb-8 pt-6 md:grid-cols-2 md:py-10">
+              <section className="container flex flex-col items-center justify-center text-center py-16 md:py-24">
                 <motion.div 
-                    className="flex max-w-[980px] flex-col items-start gap-4"
-                    initial={{ opacity: 0, x: -50 }}
-                    animate={{ opacity: 1, x: 0 }}
+                    className="flex max-w-[980px] flex-col items-center gap-4"
+                    initial={{ opacity: 0, y: -50 }}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.7 }}
                 >
                     <h1 className="text-3xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
@@ -150,20 +150,6 @@ export default function LandingPage() {
                         <Link href="/careers">Explore Careers</Link>
                       </Button>
                     </div>
-                </motion.div>
-                <motion.div
-                  initial={{ opacity: 0, x: 50 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.7 }}
-                >
-                    <Image 
-                      src="https://placehold.co/800x600/E2E8F0/64748B/png?text=AI-Powered\nGuidance"
-                      width={800}
-                      height={600}
-                      alt="AI-Powered Guidance"
-                      className="rounded-xl shadow-2xl"
-                      priority
-                    />
                 </motion.div>
               </section>
 
@@ -399,3 +385,5 @@ export default function LandingPage() {
     </SidebarProvider>
   );
 }
+
+    
