@@ -10,6 +10,7 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { geminiPro } from '@genkit-ai/googleai';
 
 const StoryStepSchema = z.object({
   narrative: z.string(),
@@ -39,6 +40,7 @@ export type SimulationStep = z.infer<typeof SimulationStepSchema>;
 
 const simulationPrompt = ai.definePrompt({
     name: 'simulationPrompt',
+    model: geminiPro,
     input: { schema: SimulationInputSchema },
     output: { schema: SimulationStepSchema },
     prompt: `

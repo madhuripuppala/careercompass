@@ -9,6 +9,7 @@
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { geminiPro } from '@genkit-ai/googleai';
 
 const PersonalizeStepInputSchema = z.object({
   task: z
@@ -40,6 +41,7 @@ export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
 
 const personalizePrompt = ai.definePrompt({
   name: 'personalizePrompt',
+  model: geminiPro,
   input: { schema: PersonalizeStepInputSchema },
   output: { schema: PersonalizedStepSchema },
   prompt: `

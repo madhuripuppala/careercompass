@@ -9,6 +9,7 @@
  */
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { geminiPro } from '@genkit-ai/googleai';
 
 const RecommendationInputSchema = z.object({
   goals: z.string().describe("User's primary career goals and objectives."),
@@ -48,6 +49,7 @@ export type RecommendationOutput = z.infer<typeof RecommendationOutputSchema>;
 
 const recommendationPrompt = ai.definePrompt({
     name: 'recommendationPrompt',
+    model: geminiPro,
     input: { schema: RecommendationInputSchema },
     output: { schema: RecommendationOutputSchema },
     prompt: `
