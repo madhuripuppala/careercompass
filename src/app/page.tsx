@@ -9,7 +9,7 @@ import { Icons } from '@/components/icons';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/layout/sidebar';
 import { AuthProvider } from '@/context/auth-context';
@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 
 const featureVariants = {
@@ -267,7 +268,11 @@ export default function LandingPage() {
                             <p className="mt-2 text-muted-foreground">Help us improve Career Compass. Your insights are valuable.</p>
                         </div>
                         <Card>
-                            <CardContent className="p-6">
+                             <CardHeader>
+                                <CardTitle>Share Your Feedback</CardTitle>
+                                <CardDescription>Help us improve Career Compass. Your insights are valuable.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="p-6 pt-0">
                                 <form className="space-y-4" onSubmit={handleFeedbackSubmit}>
                                     <div className="space-y-2">
                                         <Label htmlFor="feedback-name">Name</Label>
