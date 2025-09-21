@@ -39,7 +39,7 @@ const PersonalizedStepSchema = z.object({
 export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
 
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_ROADMAP_API_KEY || process.env.GEMINI_API_KEY || '');
 
 const prompt = `
     You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
