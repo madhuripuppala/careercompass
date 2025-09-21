@@ -16,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/layout/sidebar';
 import Image from 'next/image';
-import imageData from '@/app/lib/placeholder-images.json';
 
 const featureVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -157,11 +156,10 @@ export default function LandingPage() {
                 transition={{ duration: 0.7 }}
               >
                   <Image 
-                    src={imageData['landing-hero'].src}
-                    width={imageData['landing-hero'].width}
-                    height={imageData['landing-hero'].height}
-                    alt="Students collaborating on a project"
-                    data-ai-hint={imageData['landing-hero'].hint}
+                    src="https://placehold.co/800x600/E2E8F0/64748B/png?text=AI-Powered\nGuidance"
+                    width={800}
+                    height={600}
+                    alt="AI-Powered Guidance"
                     className="rounded-xl shadow-2xl"
                     priority
                   />
@@ -235,11 +233,10 @@ export default function LandingPage() {
                     </div>
                      <div className="order-1 md:order-2">
                         <Image
-                          src={imageData['about-us'].src}
-                          width={imageData['about-us'].width}
-                          height={imageData['about-us'].height}
-                          alt="Team brainstorming session"
-                          data-ai-hint={imageData['about-us'].hint}
+                          src="https://placehold.co/600x400/E2E8F0/64748B/png?text=About\nCareer+Compass"
+                          width={600}
+                          height={400}
+                          alt="About Career Compass"
                           className="rounded-xl shadow-xl"
                         />
                     </div>
@@ -264,11 +261,10 @@ export default function LandingPage() {
                             Have a question, a partnership proposal, or just want to say hello? We'd love to hear from you. Fill out the form, and our team will get back to you as soon as possible.
                         </p>
                          <Image
-                            src={imageData['contact-us'].src}
-                            width={imageData['contact-us'].width}
-                            height={imageData['contact-us'].height}
-                            alt="Customer support person with headset"
-                            data-ai-hint={imageData['contact-us'].hint}
+                            src="https://placehold.co/600x400/E2E8F0/64748B/png?text=Contact+Us"
+                            width={600}
+                            height={400}
+                            alt="Contact Us"
                             className="rounded-xl shadow-xl"
                         />
                     </div>
@@ -314,11 +310,10 @@ export default function LandingPage() {
                         Help us improve Career Compass. Your insights are valuable to us, and we read every piece of feedback submitted.
                     </p>
                     <Image
-                        src={imageData['feedback'].src}
-                        width={imageData['feedback'].width / 1.5}
-                        height={imageData['feedback'].height / 1.5}
+                        src="https://placehold.co/400x267/E2E8F0/64748B/png?text=Share+Feedback"
+                        width={400}
+                        height={267}
                         alt="Suggestion box with feedback cards"
-                        data-ai-hint={imageData['feedback'].hint}
                         className="rounded-xl shadow-xl mx-auto my-6"
                     />
                     <Card className="max-w-2xl mx-auto text-left">
