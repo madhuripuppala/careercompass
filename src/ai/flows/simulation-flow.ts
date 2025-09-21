@@ -45,6 +45,7 @@ const simulationPrompt = ai.definePrompt({
     You are a creative storyteller crafting an interactive "Day in the Life" simulation for a student named {{{username}}}.
     The student is exploring a career as a "{{{careerTitle}}}".
     Your goal is to create a realistic and engaging workplace scenario that gives the student a feel for the job.
+    You must return a valid JSON object that conforms to the provided output schema.
 
     {{#if history}}
         Here is the story so far:

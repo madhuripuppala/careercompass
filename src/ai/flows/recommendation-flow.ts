@@ -52,7 +52,7 @@ const recommendationPrompt = ai.definePrompt({
     input: { schema: RecommendationInputSchema },
     output: { schema: RecommendationOutputSchema },
     prompt: `
-        You are a career advisor AI. Your task is to recommend 3-5 suitable careers for a user and provide a brief justification for each choice.
+        You are a career advisor AI. Your task is to recommend 3-5 suitable careers for a user and provide a brief justification for each choice. You must return a valid JSON object that conforms to the provided output schema.
 
         Analyze the user's profile below:
         - **Career Goals:** {{{goals}}}

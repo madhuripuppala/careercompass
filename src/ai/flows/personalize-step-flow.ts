@@ -8,7 +8,7 @@
  * - PersonalizedStep - The output type for the getPersonalizedStep function.
  */
 
-import { ai } from '@/ai/genkit';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { z } from 'zod';
 
 const PersonalizeStepInputSchema = z.object({
@@ -27,47 +27,69 @@ const PersonalizedStepSchema = z.object({
 });
 export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
 
-const personalizePrompt = ai.definePrompt(
-  {
-    name: 'personalizeStepPrompt',
-    input: { schema: PersonalizeStepInputSchema },
-    output: { schema: PersonalizedStepSchema },
-    prompt: `
-      You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
-
-      The user wants to accomplish the following task:
-      "{{{task}}}"
-
-      Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
-      For each step, provide a clear title and a brief description.
-    `,
-  }
-);
-
-
-const personalizeStepFlow = ai.defineFlow(
-    {
-      name: 'personalizeStepFlow',
-      inputSchema: PersonalizeStepInputSchema,
-      outputSchema: PersonalizedStepSchema,
-    },
-    async (input) => {
-        const { output } = await personalizePrompt(input);
-        if (!output) {
-            throw new Error("The AI failed to return a valid plan.");
-        }
-        return output;
-    }
-);
+// Initialize the Google Generative AI client
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const model = genAI.getGenerativeModel({
+  model: 'gemini-1.5-flash-latest',
+  generationConfig: { responseMimeType: 'application/json' },
+});
 
 
 export async function getPersonalizedStep(
   input: PersonalizeStepInput
 ): Promise<PersonalizedStep> {
-    try {
-        return await personalizeStepFlow(input);
-    } catch(e: any) {
-        console.error(`Error in getPersonalizedStep: ${e.message}`, e);
-        throw new Error("The AI returned an invalid plan. Please try again.");
+
+  const validatedInput = PersonalizeStepInputSchema.safeParse(input);
+  if (!validatedInput.success) {
+    throw new Error(`Invalid input: ${validatedInput.error.message}`);
+  }
+
+  const { task } = validatedInput.data;
+
+  const prompt = `
+    You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
+
+    The user wants to accomplish the following task:
+    "${task}"
+
+    Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
+    For each step, provide a clear title and a brief description.
+
+    You must only return a single, valid JSON object that conforms to the following structure. Do not include any other text, markdown, or formatting.
+    
+    {
+      "introduction": "A brief, encouraging paragraph introducing the action plan.",
+      "steps": [
+        {
+          "title": "The concise title of the action step.",
+          "description": "A brief, one-to-two sentence description of what this step involves."
+        }
+      ]
     }
+  `;
+
+  try {
+    const result = await model.generateContent(prompt);
+    const response = result.response;
+    const text = response.text();
+
+    // Clean the response to ensure it's a valid JSON string
+    const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+    const parsedJson = JSON.parse(cleanedText);
+    
+    // Validate the parsed JSON against our Zod schema
+    const validationResult = PersonalizedStepSchema.safeParse(parsedJson);
+
+    if (!validationResult.success) {
+      console.error("AI output failed Zod validation:", validationResult.error);
+      throw new Error("The AI returned a plan with an invalid structure.");
+    }
+    
+    return validationResult.data;
+
+  } catch (e: any) {
+    console.error(`Error in getPersonalizedStep: ${e.message}`, e);
+    throw new Error("The AI returned an invalid plan. Please try again.");
+  }
 }
