@@ -8,8 +8,7 @@
  * - DeepDivePlan - The output type for the getDeepDivePlan function.
  */
 import { z } from 'zod';
-import { ai } from '@/ai/genkit';
-import { geminiPro } from '@genkit-ai/googleai';
+import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
 
 
 const DeepDiveInputSchema = z.object({
@@ -64,61 +63,60 @@ const DeepDivePlanSchema = z.object({
 });
 export type DeepDivePlan = z.infer<typeof DeepDivePlanSchema>;
 
-const deepDivePrompt = ai.definePrompt({
-    name: 'deepDivePrompt',
-    model: geminiPro,
-    input: { schema: DeepDiveInputSchema },
-    output: { schema: DeepDivePlanSchema },
-    prompt: `
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const model = genAI.getGenerativeModel({ 
+    model: 'gemini-1.5-flash-latest',
+    generationConfig: {
+        responseMimeType: 'application/json',
+    }
+});
+
+const promptTemplate = `
     You are an expert career mentor and learning strategist. Your goal is to create a detailed "Deep Dive" guide for a student.
     The user is pursuing a career in "{{careerTitle}}" and wants to tackle the following task: "{{taskTitle}}".
 
     You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting in your response. Your entire response must be the JSON object itself.
 
+    **Output Schema:**
+    \`\`\`json
+    ${JSON.stringify(DeepDivePlanSchema.shape, null, 2)}
+    \`\`\`
+
     Generate a plan with the following sections:
     1.  **Conceptual Breakdown**: Identify 2-3 core underlying concepts the user must understand. Explain each one simply.
     2.  **Practical Steps**: Provide a 3-5 step action plan. Each step should be concrete and include details on how to execute it.
     3.  **Recommended Resources**: Curate a list of 3-4 high-quality, real, and publicly accessible online resources (articles, videos, tools, etc.). Provide a valid URL for each. Explain why each resource is useful.
-`,
-    config: {
-        generationConfig: {
-            responseMimeType: 'application/json',
-        }
-    }
-});
-
-
-const deepDiveFlow = ai.defineFlow(
-  {
-    name: 'deepDiveFlow',
-    inputSchema: DeepDiveInputSchema,
-    outputSchema: DeepDivePlanSchema,
-  },
-  async (input) => {
-    const { output } = await deepDivePrompt(input);
-    if (!output) {
-      throw new Error('Deep dive generation failed.');
-    }
-    return output;
-  }
-);
-
+`;
 
 export async function getDeepDivePlan(
   input: DeepDiveInput
 ): Promise<DeepDivePlan> {
+  let populatedPrompt = promptTemplate
+    .replace('{{careerTitle}}', input.careerTitle)
+    .replace('{{taskTitle}}', input.taskTitle);
+
   try {
-    return await deepDiveFlow(input);
+    const result = await model.generateContent(populatedPrompt);
+    const response = result.response;
+    const text = response.text();
+    
+    // Clean the response to ensure it's a valid JSON string
+    const cleanedText = text.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
+
+    try {
+        const parsed = JSON.parse(cleanedText);
+        return DeepDivePlanSchema.parse(parsed);
+    } catch (parseError: any) {
+        console.error("Failed to parse or validate deep dive AI output.", {
+            rawText: text,
+            cleanedText: cleanedText,
+            parseErrorMessage: parseError.message,
+        });
+        throw new Error(`The AI returned an invalid plan format. Raw output: ${cleanedText}`);
+    }
   } catch (e: any) {
     console.error(`Error in getDeepDivePlan: ${e.message}`, e);
-    
-    // Re-throw a more informative error
-    if (e.cause && e.cause.status) {
-        throw new Error(`AI operation failed with status ${e.cause.status}: ${e.cause.statusText}`);
-    } else if (e instanceof z.ZodError) {
-        throw new Error(`AI response validation failed: ${e.message}`);
-    }
-    
     throw new Error(`AI operation failed: ${e.message}`);
   }
 }
