@@ -54,7 +54,15 @@ const promptTemplate = `
 
         **Output Schema:**
         \`\`\`json
-        ${JSON.stringify(PersonalizedStepSchema.shape, null, 2)}
+        {
+          "introduction": "A brief, encouraging paragraph introducing the action plan.",
+          "steps": [
+            {
+              "title": "The concise title of the action step.",
+              "description": "A brief, one-to-two sentence description of what this step involves."
+            }
+          ]
+        }
         \`\`\`
 
         The user wants to accomplish the following task:
