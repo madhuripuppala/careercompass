@@ -61,8 +61,11 @@ const personalizeStepFlow = ai.defineFlow(
     outputSchema: PersonalizedStepSchema,
   },
   async (input) => {
-    const { output } = await personalizePrompt(input);
+    const llmResponse = await personalizePrompt(input);
+    const output = llmResponse.output;
+
     if (!output) {
+      console.error("AI failed to return valid JSON. Raw text:", llmResponse.text);
       throw new Error('The AI failed to return a valid plan.');
     }
     return output;
@@ -76,6 +79,7 @@ export async function getPersonalizedStep(
     return await personalizeStepFlow(input);
   } catch (e: any) {
     console.error(`Error in getPersonalizedStep: ${e.message}`, e);
-    throw new Error('The AI returned an invalid plan. Please try again.');
+    // Re-throw the original error to get more specific feedback on the client
+    throw e;
   }
 }
