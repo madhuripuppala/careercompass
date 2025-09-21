@@ -58,7 +58,7 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
     "${validatedInput.task}"
 
     Based on this task, generate a structured deep dive plan.
-    The output MUST be a valid JSON object that conforms to the following structure:
+    The output MUST be a valid JSON object that conforms to the following structure. Respond ONLY with the JSON object, with no other text or markdown.
     {
       "introduction": "A brief, encouraging introduction to the task plan (2-3 sentences).",
       "actionableChecklist": [
@@ -87,9 +87,13 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
     const response = result.response;
     const text = response.text();
     
-    // The Gemini API returns the JSON as a string, sometimes wrapped in markdown.
-    // We need to clean it up before parsing.
-    const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    // The Gemini API may return the JSON wrapped in markdown.
+    // We need to robustly extract the JSON part.
+    const jsonMatch = text.match(/```json\n([\s\S]*?)\n```|({[\s\S]*})/);
+    if (!jsonMatch) {
+      throw new Error("The AI response did not contain valid JSON.");
+    }
+    const cleanedJson = jsonMatch[1] || jsonMatch[2];
     const parsedOutput = JSON.parse(cleanedJson);
 
     // Validate the AI's JSON output against our schema

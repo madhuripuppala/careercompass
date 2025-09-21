@@ -53,7 +53,7 @@ export async function getCareerRecommendation(input: RecommendationInput): Promi
     - **Obstacles:** ${input.obstacles}
 
     Based on this information, choose the single best career path from the following list. 
-    Respond ONLY with a JSON object containing the chosen career's "careerId". For example: {"careerId": "software-engineer"}
+    Respond ONLY with a JSON object containing the chosen career's "careerId". Do not include any other text or markdown formatting. For example: {"careerId": "software-engineer"}
 
     Available Careers:
     ${JSON.stringify(availableCareers, null, 2)}
@@ -64,7 +64,11 @@ export async function getCareerRecommendation(input: RecommendationInput): Promi
     const response = result.response;
     const text = response.text();
 
-    const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const jsonMatch = text.match(/```json\n([\s\S]*?)\n```|({[\s\S]*})/);
+    if (!jsonMatch) {
+      throw new Error("The AI response did not contain valid JSON.");
+    }
+    const cleanedJson = jsonMatch[1] || jsonMatch[2];
     const parsedOutput = JSON.parse(cleanedJson);
 
     const validatedResult = RecommendationOutputSchema.parse(parsedOutput);

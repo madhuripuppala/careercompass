@@ -83,7 +83,7 @@ The narrative should be a single, descriptive paragraph that sets the scene and 
     Then, provide three distinct and meaningful choices for the user to make.
     Make one choice professionally sound, one a bit risky or unconventional, and one that's a safe but less optimal option.
 
-    Respond ONLY with a valid JSON object that conforms to the following structure:
+    Respond ONLY with a valid JSON object that conforms to the following structure. Do not include any other text or markdown formatting.
     {
       "narrative": "The next part of the story narrative. A single, engaging paragraph.",
       "choices": [
@@ -100,7 +100,11 @@ The narrative should be a single, descriptive paragraph that sets the scene and 
     const response = result.response;
     const text = response.text();
 
-    const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const jsonMatch = text.match(/```json\n([\s\S]*?)\n```|({[\s\S]*})/);
+    if (!jsonMatch) {
+      throw new Error("The AI response did not contain valid JSON.");
+    }
+    const cleanedJson = jsonMatch[1] || jsonMatch[2];
     const parsedOutput = JSON.parse(cleanedJson);
 
     const validatedOutput = SimulationStepSchema.parse(parsedOutput);
