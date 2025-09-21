@@ -57,8 +57,13 @@ type Note = {
 
 const getUsername = (author?: Author | User | null): string => {
     if (!author) return 'Anonymous';
-    return author.displayName || (author as Author).name || 'Anonymous';
+    return (author as User).displayName || (author as Author).name || 'Anonymous';
 };
+
+const getFallback = (author?: Author | User | null): string => {
+    return getUsername(author).charAt(0).toUpperCase();
+}
+
 
 function PostInput() {
   const [content, setContent] = useState('');
@@ -157,11 +162,6 @@ function PostInput() {
       setIsPosting(false);
     }
   };
-  
-  const getFallback = (currentUser: User | null) => {
-      if (!currentUser) return 'G';
-      return getUsername(currentUser).charAt(0).toUpperCase();
-  }
 
   return (
     <Card className="overflow-hidden">
@@ -231,7 +231,11 @@ function NotesSection({ postId }: { postId: string }) {
         const db = getFirestore(app);
         const notesQuery = query(collection(db, `posts/${postId}/notes`), orderBy("timestamp", "asc"));
         const unsubscribe = onSnapshot(notesQuery, (snapshot) => {
-            const notesData: Note[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Note));
+            const notesData: Note[] = snapshot.docs.map(doc => ({ 
+                id: doc.id,
+                author: doc.data().author || { name: 'Anonymous', avatar: null, uid: 'anon' },
+                 ...doc.data() 
+            } as Note));
             setNotes(notesData);
             setIsLoading(false);
         }, (error) => {
@@ -269,10 +273,6 @@ function NotesSection({ postId }: { postId: string }) {
         }
     };
     
-    const getFallback = (author: Author | User | null) => {
-        return getUsername(author).charAt(0).toUpperCase();
-    }
-
     return (
         <div className="p-4 space-y-4">
             {isLoading ? (
@@ -426,11 +426,6 @@ export function MilestoneFeed() {
   const toggleNotes = (postId: string) => {
       setOpenNotesId(prev => prev === postId ? null : postId);
   }
-  
-  const getFallback = (author: Author | User | null) => {
-      return getUsername(author).charAt(0).toUpperCase();
-  }
-
 
   return (
     <div className="space-y-6">
@@ -499,3 +494,5 @@ export function MilestoneFeed() {
     </div>
   );
 }
+
+    
