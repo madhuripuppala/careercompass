@@ -23,7 +23,7 @@ export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Your Roadmap for {careerTitle}</h1>
         <p className="mt-2 text-muted-foreground">
-          This is your action plan. Select any step to get a detailed, AI-powered checklist.
+          This is your action plan.
         </p>
       </div>
       <Accordion type="single" collapsible className="w-full" defaultValue={roadmap[0].id}>
@@ -32,13 +32,6 @@ export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
             <AccordionTrigger className="text-lg font-medium">{milestone.title}</AccordionTrigger>
             <AccordionContent className="space-y-6">
               <p className="text-muted-foreground">{milestone.description}</p>
-              
-              <Link href={`/deep-dive?task=${encodeURIComponent(milestone.title)}`} passHref>
-                  <Button>
-                    Deep Dive on This Step <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-              </Link>
-
             </AccordionContent>
           </AccordionItem>
         ))}
