@@ -8,8 +8,20 @@
  * - PersonalizedStep - The output type for the getPersonalizedStep function.
  */
 
-import { ai } from '@/ai/genkit';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 import { z } from 'zod';
+
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error('GEMINI_API_KEY is not set');
+}
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({
+  model: 'gemini-1.5-flash-latest',
+  generationConfig: {
+    responseMimeType: 'application/json',
+  },
+});
 
 const PersonalizeStepInputSchema = z.object({
   task: z.string().describe('The high-level task or roadmap milestone to be broken down.'),
@@ -27,11 +39,8 @@ const PersonalizedStepSchema = z.object({
 });
 export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
 
-const personalizePrompt = ai.definePrompt({
-    name: 'personalizePrompt',
-    input: { schema: PersonalizeStepInputSchema },
-    output: { schema: PersonalizedStepSchema },
-    prompt: `
+
+const personalizePrompt = `
     You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
 
     The user wants to accomplish the following task:
@@ -39,27 +48,31 @@ const personalizePrompt = ai.definePrompt({
 
     Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
     For each step, provide a clear title and a brief description.
-  `,
-});
-
-const personalizeStepFlow = ai.defineFlow(
-  {
-    name: 'personalizeStepFlow',
-    inputSchema: PersonalizeStepInputSchema,
-    outputSchema: PersonalizedStepSchema,
-  },
-  async (input) => {
-    const { output } = await personalizePrompt(input);
-    if (!output) {
-      throw new Error("The AI returned an invalid plan. Please try again.");
-    }
-    return output;
-  }
-);
-
+    
+    Your output MUST be a JSON object that follows this Zod schema:
+    ${JSON.stringify(PersonalizedStepSchema.shape)}
+  `;
 
 export async function getPersonalizedStep(
   input: PersonalizeStepInput
 ): Promise<PersonalizedStep> {
-  return personalizeStepFlow(input);
+    const filledPrompt = personalizePrompt.replace('{{{task}}}', input.task);
+
+    try {
+        const result = await model.generateContent(filledPrompt);
+        const response = await result.response;
+        const text = response.text();
+        const parsed = JSON.parse(text);
+
+        const validation = PersonalizedStepSchema.safeParse(parsed);
+
+        if (!validation.success) {
+            console.error("AI output validation failed:", validation.error);
+            throw new Error("The AI returned an invalid plan format.");
+        }
+        return validation.data;
+    } catch (error) {
+        console.error("Failed to get personalized plan or parse AI output:", error);
+        throw new Error("The AI returned an invalid plan. Please try again.");
+    }
 }
