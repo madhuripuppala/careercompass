@@ -7,9 +7,9 @@
  * - RecommendationInput - The input type for the getCareerRecommendation function.
  * - RecommendationOutput - The return type for the getCareerRecommendation function.
  */
-import {ai} from '@/ai/genkit';
-import {careers} from '@/lib/data';
-import {z} from 'zod';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { careers } from '@/lib/data';
+import { z } from 'zod';
 
 const RecommendationInputSchema = z.object({
   goals: z.string().describe("User's primary career goals and objectives."),
@@ -48,45 +48,42 @@ const availableCareers = careers.map((c) => ({
   description: c.description,
 }));
 
-const recommendationPrompt = ai.definePrompt({
-  name: 'recommendationPrompt',
-  input: {
-    schema: RecommendationInputSchema.extend({
-      availableCareers: z.any(),
-    }),
-  },
-  output: {
-    schema: RecommendationOutputSchema,
-  },
-  config: {
+export async function getCareerRecommendation(
+  input: RecommendationInput
+): Promise<RecommendationOutput> {
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY as string);
+  const model = genAI.getGenerativeModel({
+    model: 'gemini-1.5-flash-latest',
+    generationConfig: { responseMimeType: 'application/json' },
     safetySettings: [
-      {
-        category: 'HARM_CATEGORY_HARASSMENT',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_HATE_SPEECH',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
-        threshold: 'BLOCK_NONE',
-      },
-      {
-        category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
-        threshold: 'BLOCK_NONE',
-      },
-    ],
-  },
-  prompt: `
+        {
+            category: 'HARM_CATEGORY_HARASSMENT',
+            threshold: 'BLOCK_NONE',
+        },
+        {
+            category: 'HARM_CATEGORY_HATE_SPEECH',
+            threshold: 'BLOCK_NONE',
+        },
+        {
+            category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT',
+            threshold: 'BLOCK_NONE',
+        },
+        {
+            category: 'HARM_CATEGORY_DANGEROUS_CONTENT',
+            threshold: 'BLOCK_NONE',
+        },
+    ]
+  });
+
+  const prompt = `
     You are a career advisor AI. Your task is to recommend the most suitable career for a user and provide a brief justification for your choice.
 
     Analyze the user's profile below:
-    - **Career Goals:** {{{goals}}}
-    - **Current Situation (Skills, Constraints):** {{{situation}}}
-    - **Education & Interests:** {{{education}}}
-    - **Work Preferences & Values:** {{{preferences}}}
-    - **Obstacles:** {{{obstacles}}}
+    - **Career Goals:** ${input.goals}
+    - **Current Situation (Skills, Constraints):** ${input.situation}
+    - **Education & Interests:** ${input.education}
+    - **Work Preferences & Values:** ${input.preferences}
+    - **Obstacles:** ${input.obstacles}
 
     Based on this information, choose the single best career path from the following list. 
     Respond ONLY with a valid JSON object containing the chosen "careerId" and a "reasoning" field explaining your choice in 2-3 sentences.
@@ -98,25 +95,25 @@ const recommendationPrompt = ai.definePrompt({
     }
 
     Available Careers:
-    {{{json availableCareers}}}
-  `,
-});
+    ${JSON.stringify(availableCareers, null, 2)}
+  `;
 
-const recommendationFlow = ai.defineFlow(
-  {
-    name: 'recommendationFlow',
-    inputSchema: RecommendationInputSchema,
-    outputSchema: RecommendationOutputSchema,
-  },
-  async (input) => {
-    const {output} = await recommendationPrompt({
-      ...input,
-      availableCareers,
-    });
-    if (output && careers.some((c) => c.id === output.careerId)) {
-      return output;
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text();
+    const parsed = RecommendationOutputSchema.parse(JSON.parse(text));
+    
+    // Validate that the returned careerId is one of the available options
+    if (careers.some((c) => c.id === parsed.careerId)) {
+      return parsed;
     }
+    
+    // Fallback if the AI returns a non-existent careerId
+    throw new Error('AI returned an invalid careerId.');
 
+  } catch (error) {
+    console.error("Failed to get career recommendation or parse AI output:", error);
     // Fallback to a default if parsing or validation fails
     return {
       careerId: 'software-engineer',
@@ -124,10 +121,4 @@ const recommendationFlow = ai.defineFlow(
         "Based on general demand and versatility, Software Engineer is a solid starting point. We encountered an issue generating a personalized recommendation, but this path offers a wide range of opportunities.",
     };
   }
-);
-
-export async function getCareerRecommendation(
-  input: RecommendationInput
-): Promise<RecommendationOutput> {
-  return recommendationFlow(input);
 }
