@@ -66,6 +66,7 @@ function PostInput() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isPosting, setIsPosting] = useState(false);
+  const isFormDisabled = isPosting || !user;
 
   const resetForm = () => {
     setContent('');
@@ -161,16 +162,16 @@ function PostInput() {
           <div className="flex items-start gap-4">
             <Avatar>
               <AvatarImage src={user?.photoURL || undefined} />
-              <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'G'}</AvatarFallback>
             </Avatar>
             <div className='flex-1'>
               <Textarea
                 name="content"
-                placeholder="Share a milestone, achievement, or challenge..."
+                placeholder={user ? "Share a milestone, achievement, or challenge..." : "Log in to share a milestone..."}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 className="border-none focus-visible:ring-0 shadow-none text-base"
-                disabled={isPosting}
+                disabled={isFormDisabled}
               />
               
               {previewUrl && (
@@ -183,7 +184,7 @@ function PostInput() {
         </CardContent>
         <CardFooter className="flex-col sm:flex-row flex items-center justify-between gap-2 bg-muted/50 p-3">
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Select value={category} onValueChange={setCategory} disabled={isPosting}>
+              <Select value={category} onValueChange={setCategory} disabled={isFormDisabled}>
                   <SelectTrigger className="w-full sm:w-[180px] bg-background">
                       <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
@@ -194,11 +195,11 @@ function PostInput() {
                   </SelectContent>
               </Select>
               <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept="image/*,video/*" />
-              <Button type="button" variant="ghost" size="icon" onClick={handlePaperclipClick} disabled={isPosting}>
+              <Button type="button" variant="ghost" size="icon" onClick={handlePaperclipClick} disabled={isFormDisabled}>
                   <Paperclip className="h-5 w-5" />
               </Button>
             </div>
-            <Button type="submit" disabled={isPosting || !content.trim() || !category} className="w-full sm:w-auto">
+            <Button type="submit" disabled={isFormDisabled || !content.trim() || !category} className="w-full sm:w-auto">
               {isPosting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Post Milestone
               <Send className="ml-2 h-4 w-4" />
@@ -234,7 +235,7 @@ function NotesSection({ postId }: { postId: string }) {
     }, [postId, toast]);
     
     const getUsername = (author: any) => {
-      if (!author) return 'User';
+      if (!author || !author.name) return 'User';
       return author.name || author.email?.split('@')[0] || 'User';
     }
 
@@ -302,10 +303,10 @@ function NotesSection({ postId }: { postId: string }) {
                         placeholder="Write a note..." 
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
-                        disabled={isPosting}
+                        disabled={isPosting || !user}
                         className="min-h-[4rem]"
                     />
-                    <Button onClick={handlePostNote} disabled={isPosting || !newNote.trim()} size="sm">
+                    <Button onClick={handlePostNote} disabled={isPosting || !newNote.trim() || !user} size="sm">
                         {isPosting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Post Note
                     </Button>
@@ -324,7 +325,7 @@ export function MilestoneFeed() {
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
 
   const getUsername = (author: any) => {
-      if (!author) return 'User';
+      if (!author || !author.name) return 'User';
       return author.name || author.email?.split('@')[0] || 'User';
   };
 
