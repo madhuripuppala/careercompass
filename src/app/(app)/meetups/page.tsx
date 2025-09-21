@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -79,7 +80,7 @@ export default function MeetupsPage() {
                   date,
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
-                  creatorName: user.displayName || user.email,
+                  creatorName: user.displayName || user.email || 'Anonymous',
                 });
                 
                 setTitle('');

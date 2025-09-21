@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
@@ -19,6 +18,7 @@ import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatePresence, motion } from 'framer-motion';
 import { uploadMilestoneMediaAction } from '@/lib/actions';
+import type { User } from 'firebase/auth';
 
 
 const milestoneCategories = [
@@ -29,13 +29,15 @@ const milestoneCategories = [
   { value: 'challenge', label: 'Challenge' },
 ];
 
+type Author = {
+  name: string;
+  avatar: string | null;
+  uid: string;
+};
+
 type Post = {
   id: string;
-  author: {
-    name: string;
-    avatar: string | null;
-    uid: string;
-  };
+  author: Author;
   content: string;
   category: string;
   timestamp: any;
@@ -49,12 +51,13 @@ type Post = {
 type Note = {
     id: string;
     text: string;
-    author: {
-        name: string;
-        avatar: string | null;
-        uid: string;
-    };
+    author: Author;
     timestamp: any;
+};
+
+const getUsername = (author?: Author | User | null): string => {
+    if (!author) return 'Anonymous';
+    return author.displayName || (author as Author).name || 'Anonymous';
 };
 
 function PostInput() {
@@ -121,7 +124,7 @@ function PostInput() {
         content,
         category,
         author: {
-          name: user.displayName || user.email?.split('@')[0] || 'Guest User',
+          name: getUsername(user),
           avatar: user.photoURL,
           uid: user.uid,
         },
@@ -155,9 +158,9 @@ function PostInput() {
     }
   };
   
-  const getUsername = () => {
-      if (!user) return 'G';
-      return user.displayName?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase() || 'G';
+  const getFallback = (currentUser: User | null) => {
+      if (!currentUser) return 'G';
+      return getUsername(currentUser).charAt(0).toUpperCase();
   }
 
   return (
@@ -167,7 +170,7 @@ function PostInput() {
           <div className="flex items-start gap-4">
             <Avatar>
               <AvatarImage src={user?.photoURL || undefined} />
-              <AvatarFallback>{getUsername()}</AvatarFallback>
+              <AvatarFallback>{getFallback(user)}</AvatarFallback>
             </Avatar>
             <div className='flex-1'>
               <Textarea
@@ -215,10 +218,6 @@ function PostInput() {
   );
 }
 
-const getUsername = (author?: { name?: string; email?: string; } | null) => {
-    if (!author) return 'User';
-    return author.name || author.email?.split('@')[0] || 'User';
-};
 
 function NotesSection({ postId }: { postId: string }) {
     const [notes, setNotes] = useState<Note[]>([]);
@@ -254,7 +253,7 @@ function NotesSection({ postId }: { postId: string }) {
             await addDoc(notesColRef, {
                 text: newNote,
                 author: {
-                    name: user.displayName || user.email?.split('@')[0] || 'User',
+                    name: getUsername(user),
                     avatar: user.photoURL,
                     uid: user.uid,
                 },
@@ -270,7 +269,7 @@ function NotesSection({ postId }: { postId: string }) {
         }
     };
     
-    const getFallback = (author: any) => {
+    const getFallback = (author: Author | User | null) => {
         return getUsername(author).charAt(0).toUpperCase();
     }
 
@@ -305,7 +304,7 @@ function NotesSection({ postId }: { postId: string }) {
             <div className="flex items-start gap-3">
                 <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || undefined} />
-                    <AvatarFallback>{user ? getUsername(user).charAt(0).toUpperCase() : 'G'}</AvatarFallback>
+                    <AvatarFallback>{user ? getFallback(user) : 'G'}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-2">
                     <Textarea 
@@ -428,7 +427,7 @@ export function MilestoneFeed() {
       setOpenNotesId(prev => prev === postId ? null : postId);
   }
   
-  const getFallback = (author: any) => {
+  const getFallback = (author: Author | User | null) => {
       return getUsername(author).charAt(0).toUpperCase();
   }
 

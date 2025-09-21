@@ -84,7 +84,7 @@ export default function StudyRoomPage() {
                   members: 1, 
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
-                  creatorName: user.displayName || user.email,
+                  creatorName: user.displayName || user.email || 'Anonymous',
                 });
                 
                 const userRef = doc(db, 'users', user.uid);
