@@ -254,7 +254,7 @@ export default function LandingPage() {
                 viewport={{ once: true, amount: 0.3 }}
                 variants={sectionVariants}
             >
-                <div className="mx-auto grid max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
+                <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 md:grid-cols-2">
                     <div className="space-y-4">
                         <div className="flex items-center gap-3">
                           <MessageSquare className="h-8 w-8 text-primary" />
@@ -263,25 +263,40 @@ export default function LandingPage() {
                         <p className="text-muted-foreground">
                             Have a question, a partnership proposal, or just want to say hello? We'd love to hear from you. Fill out the form, and our team will get back to you as soon as possible.
                         </p>
+                         <Image
+                            src={imageData['contact-us'].src}
+                            width={imageData['contact-us'].width}
+                            height={imageData['contact-us'].height}
+                            alt="Customer support person with headset"
+                            data-ai-hint={imageData['contact-us'].hint}
+                            className="rounded-xl shadow-xl"
+                        />
                     </div>
-                    <form className="space-y-4" onSubmit={handleContactSubmit}>
-                        <div className="space-y-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input id="name" placeholder="Your Name" value={contactForm.name} onChange={handleContactChange} disabled={isContactLoading} required />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input id="email" type="email" placeholder="your@email.com" value={contactForm.email} onChange={handleContactChange} disabled={isContactLoading} required />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="message">Message</Label>
-                            <Textarea id="message" placeholder="Your message..." value={contactForm.message} onChange={handleContactChange} disabled={isContactLoading} required />
-                        </div>
-                        <Button type="submit" className="w-full" disabled={isContactLoading}>
-                            {isContactLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
-                            {isContactLoading ? 'Sending...' : 'Send Message'}
-                        </Button>
-                    </form>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Send us a Message</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <form className="space-y-4" onSubmit={handleContactSubmit}>
+                                <div className="space-y-2">
+                                    <Label htmlFor="name">Name</Label>
+                                    <Input id="name" placeholder="Your Name" value={contactForm.name} onChange={handleContactChange} disabled={isContactLoading} required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="email">Email</Label>
+                                    <Input id="email" type="email" placeholder="your@email.com" value={contactForm.email} onChange={handleContactChange} disabled={isContactLoading} required />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="message">Message</Label>
+                                    <Textarea id="message" placeholder="Your message..." value={contactForm.message} onChange={handleContactChange} disabled={isContactLoading} required />
+                                </div>
+                                <Button type="submit" className="w-full" disabled={isContactLoading}>
+                                    {isContactLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Mail className="mr-2 h-4 w-4" />}
+                                    {isContactLoading ? 'Sending...' : 'Send Message'}
+                                </Button>
+                            </form>
+                        </CardContent>
+                    </Card>
                 </div>
             </motion.section>
 
@@ -293,11 +308,23 @@ export default function LandingPage() {
                 viewport={{ once: true, amount: 0.3 }}
                 variants={sectionVariants}
             >
-                <div className="container mx-auto max-w-3xl space-y-6">
-                    <Card>
+                <div className="container mx-auto max-w-4xl space-y-6 text-center">
+                    <h2 className="text-3xl font-bold">Share Your Feedback</h2>
+                    <p className="max-w-2xl mx-auto text-muted-foreground">
+                        Help us improve Career Compass. Your insights are valuable to us, and we read every piece of feedback submitted.
+                    </p>
+                    <Image
+                        src={imageData['feedback'].src}
+                        width={imageData['feedback'].width / 1.5}
+                        height={imageData['feedback'].height / 1.5}
+                        alt="Suggestion box with feedback cards"
+                        data-ai-hint={imageData['feedback'].hint}
+                        className="rounded-xl shadow-xl mx-auto my-6"
+                    />
+                    <Card className="max-w-2xl mx-auto text-left">
                          <CardHeader>
-                            <CardTitle>Share Your Feedback</CardTitle>
-                            <CardDescription>Help us improve Career Compass. Your insights are valuable.</CardDescription>
+                            <CardTitle>Submit Feedback Form</CardTitle>
+                            <CardDescription>Let us know what you think.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-6 pt-0">
                             <form className="space-y-4" onSubmit={handleFeedbackSubmit}>
