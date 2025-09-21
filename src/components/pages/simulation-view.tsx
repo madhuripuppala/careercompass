@@ -125,15 +125,7 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
     }
 
     if (error) {
-        return (
-            <Alert variant="destructive">
-                <Wand2 className="h-4 w-4" />
-                <AlertTitle>Simulation Error</AlertTitle>
-                <AlertDescription>
-                    {error} <br /> Please try again later or select a different career.
-                </AlertDescription>
-            </Alert>
-        );
+        return null;
     }
     
     if (!currentStep) {
