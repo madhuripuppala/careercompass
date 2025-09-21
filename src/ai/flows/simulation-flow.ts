@@ -54,7 +54,15 @@ const promptTemplate = `
 
     **Output Schema:**
     \`\`\`json
-    ${JSON.stringify(SimulationStepSchema.shape, null, 2)}
+    {
+      "narrative": "A descriptive paragraph setting the scene and presenting a challenge.",
+      "choices": [
+        { "text": "A professionally sound choice.", "outcome": "A brief hint about the result." },
+        { "text": "A risky or unconventional choice.", "outcome": "A brief hint about the result." },
+        { "text": "A safe but less optimal choice.", "outcome": "A brief hint about the result." }
+      ],
+      "isFinalStep": false
+    }
     \`\`\`
 
     {{#if history}}
@@ -125,6 +133,20 @@ export async function getSimulationStep(
 
     } catch (e: any) {
         console.error(`Error in getSimulationStep: ${e.message}`, e);
+        
+        // Handle rate limiting and other API errors with a graceful fallback.
+        if (e.message.includes('429')) {
+             return {
+                narrative: `You've arrived for your first day as a ${input.careerTitle}. Your manager greets you with a smile, but the team's project board is filled with urgent tasks. Your first assignment just landed on your desk: a critical bug has been reported in the main application. The pressure is on! (Our AI is currently busy, so we're using a default scenario.)`,
+                choices: [
+                    { text: "Dive right into the code to find the bug's source.", outcome: "A direct approach." },
+                    { text: "First, try to replicate the bug yourself to understand its behavior.", outcome: "A methodical approach." },
+                    { text: "Ask a senior team member for guidance on where to start.", outcome: "A collaborative approach." }
+                ],
+                isFinalStep: false,
+            };
+        }
+
         throw new Error(`AI operation failed: ${e.message}`);
     }
 }
