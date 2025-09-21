@@ -58,7 +58,7 @@ const deepDivePrompt = ai.definePrompt({
     The user wants to accomplish the following task:
     "{{{task}}}"
 
-    Based on this task, generate a structured deep dive plan with the following components:
+    Based on this task, a structured deep dive plan with the following components:
     1.  **Introduction**: Write a brief, encouraging introduction (2-3 sentences) that frames the task and motivates the user.
     2.  **Actionable Checklist**: Create a list of 3-5 concrete, actionable steps. For each step:
         *   Provide a clear \`title\`.

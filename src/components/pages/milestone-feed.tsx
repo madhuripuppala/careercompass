@@ -210,6 +210,11 @@ function PostInput() {
   );
 }
 
+const getUsername = (author: any) => {
+    if (!author) return 'User';
+    return author.name || author.email?.split('@')[0] || 'User';
+};
+
 function NotesSection({ postId }: { postId: string }) {
     const [notes, setNotes] = useState<Note[]>([]);
     const [newNote, setNewNote] = useState('');
@@ -234,11 +239,6 @@ function NotesSection({ postId }: { postId: string }) {
         return () => unsubscribe();
     }, [postId, toast]);
     
-    const getUsername = (author: any) => {
-      if (!author || !author.name) return 'User';
-      return author.name || author.email?.split('@')[0] || 'User';
-    }
-
     const handlePostNote = async () => {
         if (!user || !newNote.trim()) return;
         setIsPosting(true);
@@ -296,7 +296,7 @@ function NotesSection({ postId }: { postId: string }) {
             <div className="flex items-start gap-3">
                 <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || undefined} />
-                    <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'G'}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-2">
                     <Textarea 
@@ -323,11 +323,6 @@ export function MilestoneFeed() {
   const { toast } = useToast();
   const [cheeredPosts, setCheeredPosts] = useState<Set<string>>(new Set());
   const [openNotesId, setOpenNotesId] = useState<string | null>(null);
-
-  const getUsername = (author: any) => {
-      if (!author || !author.name) return 'User';
-      return author.name || author.email?.split('@')[0] || 'User';
-  };
 
   useEffect(() => {
     const db = getFirestore(app);
