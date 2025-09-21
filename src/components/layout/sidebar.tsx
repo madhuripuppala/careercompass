@@ -26,7 +26,7 @@ import { ClientOnly } from '../client-only';
 
 const menuItems = [
   { href: '/quiz', label: 'Find Career', icon: Search },
-  { href: '/careers', label: 'Inspiration', icon: Sparkles },
+  { href: '/careers', label: 'Explore Careers', icon: Sparkles },
   { href: '/roadmap', label: 'My Roadmap', icon: MapIcon },
   { href: '/simulation', label: 'Day in a Life', icon: Briefcase },
   { href: '/study-room', label: 'Study Room', icon: Book },

@@ -36,10 +36,10 @@ export default function CareersPage({ searchParams }: CareersPageProps) {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Inspiration</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Explore Careers</h1>
         <p className="mt-2 text-muted-foreground">
           {recommendedId 
-            ? "Based on your quiz results, here is a personalized recommendation and other inspirational people."
+            ? "Based on your quiz results, here is a personalized recommendation and other careers to explore."
             : "Explore inspirational people in various fields."
           }
         </p>

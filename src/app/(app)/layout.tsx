@@ -10,7 +10,7 @@ const getTitle = (pathname: string): string => {
     if (pathname === '/feed') return 'Milestone Feed';
     if (pathname.startsWith('/quiz')) return 'Find Your Career';
     if (pathname.startsWith('/careers/')) return 'Career Timeline';
-    if (pathname.startsWith('/careers')) return 'Inspiration';
+    if (pathname.startsWith('/careers')) return 'Explore Careers';
     if (pathname.startsWith('/roadmap')) return 'My Roadmap';
     if (pathname.startsWith('/deep-dive')) return 'Task Deep Dive';
     if (pathname.startsWith('/simulation')) return 'A Day in the Life';
