@@ -2,10 +2,7 @@
 'use client';
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
 import { careers, getCareerById } from '@/lib/data';
-import Link from 'next/link';
 
 type RoadmapViewProps = {
     selectedCareer: string;
@@ -32,11 +29,6 @@ export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
             <AccordionTrigger className="text-lg font-medium">{milestone.title}</AccordionTrigger>
             <AccordionContent className="space-y-6">
               <p className="text-muted-foreground">{milestone.description}</p>
-              <Button asChild>
-                <Link href={`/deep-dive?task=${encodeURIComponent(milestone.title)}`}>
-                  Personalize this step <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
             </AccordionContent>
           </AccordionItem>
         ))}

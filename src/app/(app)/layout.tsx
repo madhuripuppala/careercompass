@@ -12,7 +12,6 @@ const getTitle = (pathname: string): string => {
     if (pathname.startsWith('/careers/')) return 'Career Timeline';
     if (pathname.startsWith('/careers')) return 'Explore Careers';
     if (pathname.startsWith('/roadmap')) return 'My Roadmap';
-    if (pathname.startsWith('/deep-dive')) return 'Task Deep Dive';
     if (pathname.startsWith('/simulation')) return 'A Day in the Life';
     if (pathname.startsWith('/study-room/')) return 'Study Room';
     if (pathname.startsWith('/study-room')) return 'Study Room';
