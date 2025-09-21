@@ -48,7 +48,7 @@ const RecommendationOutputSchema = z.object({
 export type RecommendationOutput = z.infer<typeof RecommendationOutputSchema>;
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
-const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash-latest' });
 
 const safetySettings = [
   {
