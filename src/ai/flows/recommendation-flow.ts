@@ -62,8 +62,8 @@ const safetySettings = [
 ];
 
 const promptTemplate = `
-You are a career advisor AI. Your task is to recommend 3 suitable careers for a user and provide a brief justification for each choice.
-You must return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting like \`\`\`json.
+You are a career advisor AI. Your task is to recommend 3 suitable careers for a user based on their profile.
+You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text, introductory statements, or markdown formatting like \`\`\`json. Your entire response must be only the JSON object.
 
 **Output Schema:**
 \`\`\`json
@@ -79,7 +79,7 @@ You must return a valid JSON object that conforms to the provided output schema.
 \`\`\`
 
 Here is a list of available career profiles you can draw from:
-${careers.map(c => `- ${c.title}: ${c.description}`).join('\n')}
+${careers.map(c => `- ${c.title}`).join('\n')}
 
 Analyze the user's profile below:
 - **Career Goals:** {{{goals}}}
@@ -109,25 +109,24 @@ export async function getCareerRecommendation(
     const response = result.response;
     const text = response.text();
     
+    // Clean the response to ensure it's a valid JSON string
+    const cleanedText = text.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
+
     try {
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(cleanedText);
         return RecommendationOutputSchema.parse(parsed);
-    } catch (parseError) {
-        console.error("Failed to parse career recommendation AI output:", parseError, "Raw text:", text);
-        // Fallback to a default if parsing or validation fails
-        return {
-          recommendations: [
-            {
-              title: 'Software Engineer',
-              description: 'Build and maintain software applications, from web apps to mobile solutions.',
-              reasoning: "Based on general demand and versatility, Software Engineer is a solid starting point. We encountered an issue generating a personalized recommendation, but this path offers a wide range of opportunities.",
-            }
-          ],
-        };
+    } catch (parseError: any) {
+        console.error("Failed to parse or validate career recommendation AI output.", {
+            rawText: text,
+            cleanedText: cleanedText,
+            parseErrorMessage: parseError.message,
+        });
+        // Re-throwing a more specific error or falling back
+        throw new Error("The AI returned an invalid recommendation format. Please try again.");
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error("Failed to get career recommendation:", error);
-    // Fallback in case of API error
+    // Fallback in case of API error or the re-thrown parsing error
      return {
       recommendations: [
         {
