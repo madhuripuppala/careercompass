@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment, runTransaction } from "firebase/firestore";
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment, runTransaction, setDoc } from "firebase/firestore";
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
@@ -28,6 +28,24 @@ type StudyGroup = {
 const getUsername = (user: any) => {
     if (!user) return 'Anonymous';
     return user.displayName || user.email?.split('@')[0] || 'Anonymous';
+}
+
+const updateUserStats = async (userId: string) => {
+    const db = getFirestore(app);
+    const userRef = doc(db, 'users', userId);
+    try {
+        await runTransaction(db, async (transaction) => {
+            const userDoc = await transaction.get(userRef);
+            if (!userDoc.exists()) {
+                transaction.set(userRef, { stats: { studySessionsJoined: 1 } });
+            } else {
+                transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
+            }
+        });
+    } catch (e) {
+        console.error("Failed to update user stats:", e);
+        // We don't re-throw the error, as failing to update stats is not critical
+    }
 }
 
 export default function StudyRoomPage() {
@@ -92,21 +110,15 @@ export default function StudyRoomPage() {
                   creatorName: getUsername(user),
                 });
                 
-                const userRef = doc(db, 'users', user.uid);
-                await runTransaction(db, async (transaction) => {
-                    const userDoc = await transaction.get(userRef);
-                    if (!userDoc.exists()) {
-                        transaction.set(userRef, { stats: { studySessionsJoined: 1 } });
-                    } else {
-                        transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
-                    }
-                });
-
+                // Update stats after successfully creating the room and navigating
+                await updateUserStats(user.uid);
+                
                 setRoomTitle('');
                 setRoomTopic('');
                 setMemberLimit([10]);
                 setIsDialogOpen(false);
                 router.push(`/study-room/${docRef.id}`);
+
             } catch (error) {
                 console.error("Error adding document: ", error);
                 toast({
@@ -128,8 +140,7 @@ export default function StudyRoomPage() {
         setJoiningRoomId(groupId);
         const db = getFirestore(app);
         const roomRef = doc(db, 'studyRooms', groupId);
-        const userRef = doc(db, 'users', user.uid);
-
+        
         try {
             await runTransaction(db, async (transaction) => {
                 const roomSnap = await transaction.get(roomRef);
@@ -143,14 +154,10 @@ export default function StudyRoomPage() {
                 }
 
                 transaction.update(roomRef, { members: increment(1) });
-                
-                const userDoc = await transaction.get(userRef);
-                if (!userDoc.exists()) {
-                    transaction.set(userRef, { stats: { studySessionsJoined: 1 } });
-                } else {
-                    transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
-                }
             });
+            
+            // Update stats after successfully joining the room
+            await updateUserStats(user.uid);
             
             router.push(`/study-room/${groupId}`);
 
