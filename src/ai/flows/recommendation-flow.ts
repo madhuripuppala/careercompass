@@ -8,7 +8,6 @@
  * - RecommendationOutput - The return type for the getCareerRecommendation function.
  */
 import { ai } from '@/ai/genkit';
-import { careers } from '@/lib/data';
 import { z } from 'zod';
 
 const RecommendationInputSchema = z.object({
@@ -63,10 +62,6 @@ const recommendationPrompt = ai.definePrompt({
 
         Based on this information, generate a list of 3 to 5 diverse and relevant career suggestions.
         You can suggest common careers, but also try to include at least one or two more creative or less obvious options that might be a good fit.
-        
-        Do not use the list of available careers below. Generate new, personalized recommendations.
-        Available Careers (for context only, do not limit your suggestions to this list):
-        ${JSON.stringify(careers.map(c => ({ id: c.id, title: c.title, description: c.description })), null, 2)}
     `,
 });
 
