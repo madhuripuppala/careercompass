@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { careers, getCareerById } from '@/lib/data';
 import { Button } from '@/components/ui/button';
-import { Wand2, Loader2, CheckCircle, BookOpen, Link as LinkIcon, ExternalLink } from 'lucide-react';
+import { Wand2, Loader2, CheckCircle, BookOpen, Link as LinkIcon, ExternalLink, ChevronRight } from 'lucide-react';
 import { getPersonalizedStep, PersonalizedStep } from '@/ai/flows/personalize-step-flow';
 import { getDeepDivePlan, DeepDivePlan } from '@/ai/flows/deep-dive-flow';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
@@ -107,15 +107,15 @@ export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
     }
   }
 
-  const handleDeepDiveClick = async (milestoneId: string, task: string) => {
-      setLoadingDeepDiveId(milestoneId);
+  const handleDeepDiveClick = async (deepDiveId: string, task: string) => {
+      setLoadingDeepDiveId(deepDiveId);
       setErrorDeepDiveId(null);
       try {
           const plan = await getDeepDivePlan({ careerTitle, taskTitle: task });
-          setDeepDivePlans(prev => ({ ...prev, [milestoneId]: plan }));
+          setDeepDivePlans(prev => ({ ...prev, [deepDiveId]: plan }));
       } catch (error) {
           console.error("Failed to get deep dive plan:", error);
-          setErrorDeepDiveId(milestoneId);
+          setErrorDeepDiveId(deepDiveId);
       } finally {
           setLoadingDeepDiveId(null);
       }
@@ -152,25 +152,9 @@ export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
                                 <><Wand2 className="mr-2 h-4 w-4" /> Personalize this step</>
                             )}
                         </Button>
-                        <Button 
-                            variant="secondary"
-                            onClick={() => handleDeepDiveClick(milestone.id, milestone.title)}
-                            disabled={loadingDeepDiveId === milestone.id || !!deepDivePlans[milestone.id]}
-                        >
-                            {loadingDeepDiveId === milestone.id ? (
-                                <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Generating Deep Dive...</>
-                            ) : deepDivePlans[milestone.id] ? (
-                                <><CheckCircle className="mr-2 h-4 w-4" /> Deep Dive Generated</>
-                            ) : (
-                                <><BookOpen className="mr-2 h-4 w-4" /> Deep Dive</>
-                            )}
-                        </Button>
                     </div>
                     {errorStepId === milestone.id && (
                         <p className="text-sm text-destructive">Failed to generate a personalized plan. Please try again.</p>
-                    )}
-                    {errorDeepDiveId === milestone.id && (
-                        <p className="text-sm text-destructive">Failed to generate a deep dive. Please try again.</p>
                     )}
                 </div>
 
@@ -179,23 +163,44 @@ export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
                         <h4 className="font-semibold text-md">Your Personalized Plan:</h4>
                         <p className="text-sm text-muted-foreground">{personalizedPlans[milestone.id].introduction}</p>
                         <ul className="space-y-3">
-                            {personalizedPlans[milestone.id].steps.map((step, index) => (
-                                <li key={index} className="flex items-start gap-3">
-                                    <CheckCircle className="h-5 w-5 text-green-500 mt-1 flex-shrink-0" />
-                                    <div>
-                                        <h5 className="font-semibold">{step.title}</h5>
-                                        <p className="text-sm text-muted-foreground">{step.description}</p>
-                                    </div>
-                                </li>
-                            ))}
+                            {personalizedPlans[milestone.id].steps.map((step, index) => {
+                                const deepDiveId = `${milestone.id}-step-${index}`;
+                                return (
+                                    <li key={index} className="rounded-lg border bg-background p-4">
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div>
+                                                <h5 className="font-semibold">{step.title}</h5>
+                                                <p className="text-sm text-muted-foreground">{step.description}</p>
+                                            </div>
+                                             <Button 
+                                                variant="ghost" 
+                                                size="sm"
+                                                className="shrink-0"
+                                                onClick={() => handleDeepDiveClick(deepDiveId, step.title)}
+                                                disabled={loadingDeepDiveId === deepDiveId || !!deepDivePlans[deepDiveId]}
+                                            >
+                                                {loadingDeepDiveId === deepDiveId ? (
+                                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                ) : deepDivePlans[deepDiveId] ? (
+                                                     <CheckCircle className="mr-2 h-4 w-4 text-green-500" />
+                                                ) : (
+                                                    <BookOpen className="mr-2 h-4 w-4" />
+                                                )}
+                                                Deep Dive
+                                            </Button>
+                                        </div>
+                                         {errorDeepDiveId === deepDiveId && (
+                                            <p className="text-sm text-destructive mt-2">Failed to generate a deep dive. Please try again.</p>
+                                        )}
+                                        {deepDivePlans[deepDiveId] && (
+                                            <DeepDiveContent plan={deepDivePlans[deepDiveId]} />
+                                        )}
+                                    </li>
+                                );
+                            })}
                         </ul>
                    </div>
                 )}
-                
-                {deepDivePlans[milestone.id] && (
-                    <DeepDiveContent plan={deepDivePlans[milestone.id]} />
-                )}
-
               </div>
 
             </AccordionContent>
