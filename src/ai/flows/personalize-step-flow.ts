@@ -8,7 +8,8 @@
  * - PersonalizedStep - The output type for the getPersonalizedStep function.
  */
 import { z } from 'zod';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { ai } from '@/ai/genkit';
+import { geminiPro } from '@genkit-ai/googleai';
 
 const PersonalizeStepInputSchema = z.object({
   task: z
@@ -39,65 +40,60 @@ const PersonalizedStepSchema = z.object({
 export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
 
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_ROADMAP_API_KEY || process.env.GEMINI_API_KEY || '');
+const personalizePrompt = ai.definePrompt({
+    name: 'personalizePrompt',
+    model: geminiPro,
+    input: { schema: PersonalizeStepInputSchema },
+    output: { schema: PersonalizedStepSchema },
+    prompt: `
+        You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
+        You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting in your response. Your entire response must be the JSON object itself.
 
-const prompt = `
-    You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
-    You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting in your response. Your entire response must be the JSON object itself.
+        The user wants to accomplish the following task:
+        "{{task}}"
 
-    **Output Schema:**
-    \`\`\`json
-    {
-      "introduction": "A brief, encouraging paragraph introducing the action plan.",
-      "steps": [
-        {
-          "title": "The concise title of the action step.",
-          "description": "A brief, one-to-two sentence description of what this step involves."
+        Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
+        For each step, provide a clear title and a brief description.
+    `,
+    config: {
+        generationConfig: {
+            responseMimeType: 'application/json',
         }
-      ]
     }
-    \`\`\`
+});
 
-    The user wants to accomplish the following task:
-    "{{{task}}}"
 
-    Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
-    For each step, provide a clear title and a brief description.
-`;
+const personalizeStepFlow = ai.defineFlow(
+  {
+    name: 'personalizeStepFlow',
+    inputSchema: PersonalizeStepInputSchema,
+    outputSchema: PersonalizedStepSchema,
+  },
+  async (input) => {
+    const { output } = await personalizePrompt(input);
+    if (!output) {
+      throw new Error('Personalized step generation failed.');
+    }
+    return output;
+  }
+);
+
 
 export async function getPersonalizedStep(
   input: PersonalizeStepInput
 ): Promise<PersonalizedStep> {
-  const model = genAI.getGenerativeModel({ 
-    model: 'gemini-1.5-flash-latest',
-    generationConfig: {
-      responseMimeType: "application/json",
-    },
-  });
-
-  const populatedPrompt = prompt.replace('{{{task}}}', input.task);
-  let text = '';
-
   try {
-    const result = await model.generateContent(populatedPrompt);
-    const response = result.response;
-    text = response.text();
-
-    const validated = PersonalizedStepSchema.parse(JSON.parse(text));
-    return validated;
-    
+    return await personalizeStepFlow(input);
   } catch (e: any) {
-    console.error("Error in getPersonalizedStep. Raw AI response text:", text);
-    console.error("Underlying error:", e);
-
+    console.error(`Error in getPersonalizedStep: ${e.message}`, e);
+    
     // Re-throw a more informative error
-    if (e instanceof z.ZodError) {
+    if (e.cause && e.cause.status) {
+        throw new Error(`AI operation failed with status ${e.cause.status}: ${e.cause.statusText}`);
+    } else if (e instanceof z.ZodError) {
         throw new Error(`AI response validation failed: ${e.message}`);
     }
-    if (e instanceof SyntaxError) {
-        throw new Error(`Failed to parse AI response as JSON.`);
-    }
-
+    
     throw new Error(`AI operation failed: ${e.message}`);
   }
 }
