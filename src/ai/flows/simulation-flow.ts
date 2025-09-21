@@ -21,6 +21,7 @@ const ChoiceSchema = z.object({
 
 // Input schema for the simulation flow
 const SimulationInputSchema = z.object({
+  username: z.string().describe('The name of the user engaging with the simulation.'),
   careerTitle: z.string().describe('The title of the career being simulated, e.g., "Software Engineer".'),
   history: z.array(z.object({
     scenario: z.string(),
@@ -32,7 +33,7 @@ export type SimulationInput = z.infer<typeof SimulationInputSchema>;
 
 // Output schema for the simulation flow
 const SimulationOutputSchema = z.object({
-  scenario: z.string().describe('A compelling and descriptive paragraph setting the scene for the user. It should end with a clear question or decision point.'),
+  scenario: z.string().describe('A compelling and descriptive paragraph setting the scene for the user. It should end with a clear question or decision point. Address the user directly by their name.'),
   choices: z.array(ChoiceSchema).length(2).describe('An array of exactly two possible choices the user can make.'),
 });
 export type SimulationOutput = z.infer<typeof SimulationOutputSchema>;
@@ -51,10 +52,10 @@ const simulationPrompt = ai.definePrompt({
   input: { schema: SimulationInputSchema },
   output: { schema: SimulationOutputSchema },
   prompt: `
-    You are a creative storyteller crafting an interactive "Day in the Life" simulation for a student exploring careers.
+    You are a creative storyteller crafting an interactive "Day in the Life" simulation for a student named {{{username}}} who is exploring careers.
     The user is exploring a career as a "{{{careerTitle}}}".
 
-    Your task is to generate the next step in the story based on their history of choices.
+    Your task is to generate the next step in the story based on their history of choices. Address the user, {{{username}}}, directly in the scenario.
 
     **Story History:**
     {{#if history.length}}
@@ -67,11 +68,11 @@ const simulationPrompt = ai.definePrompt({
     {{/if}}
 
     **Instructions:**
-    1.  **Write a Scenario:** Based on the history, write the next part of the story. The scenario should be a single, engaging paragraph that describes a realistic situation, problem, or interaction a person in this career might face. End the scenario with a clear question prompting the user to make a decision.
-    2.  **Create Two Choices:** Provide exactly two distinct, actionable choices for the user to respond to the scenario. Keep the choice text brief.
+    1.  **Write a Scenario:** Based on the history, write the next part of the story. The scenario should be a single, engaging paragraph that describes a realistic situation, problem, or interaction a person in this career might face. End the scenario with a clear question prompting {{{username}}} to make a decision.
+    2.  **Create Two Choices:** Provide exactly two distinct, actionable choices for {{{username}}} to respond to the scenario. Keep the choice text brief.
 
     **Example for a Software Engineer (First Turn):**
-    - **Scenario:** "You're a Software Engineer at a fast-growing startup. You arrive at 9 AM, grab your coffee, and join the daily stand-up meeting. Your team lead mentions that a critical bug was reported overnight: users are unable to log into the mobile app. This is a top priority. After the meeting, you pull up the bug report and see it's complex. What's your first move?"
+    - **Scenario:** "Welcome, {{{username}}}! You're a Software Engineer at a fast-growing startup. You arrive at 9 AM, grab your coffee, and join the daily stand-up meeting. Your team lead mentions that a critical bug was reported overnight: users are unable to log into the mobile app. This is a top priority. After the meeting, you pull up the bug report and see it's complex. What's your first move?"
     - **Choices:**
         - { id: "a", text: "Start debugging the code immediately." }
         - { id: "b", text: "Collaborate with a senior engineer to understand the system better." }

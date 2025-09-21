@@ -10,14 +10,21 @@ import { careers } from '@/lib/data';
 import { getSimulationStep, type SimulationInput, type SimulationOutput } from '@/ai/flows/simulation-flow';
 import { useToast } from '@/hooks/use-toast';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useAuth } from '@/context/auth-context';
 
 type HistoryItem = {
   scenario: string;
   choice: string;
 };
 
+const getUsername = (user: any) => {
+    if (!user) return 'Guest';
+    return user.displayName || user.email?.split('@')[0] || 'Guest';
+}
+
 function InteractiveSimulation({ careerId }: { careerId: string }) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const careerDetails = careers.find(c => c.id === careerId);
   const [isLoading, setIsLoading] = useState(true);
   const [currentStep, setCurrentStep] = useState<SimulationOutput | null>(null);
@@ -26,9 +33,11 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
 
   useEffect(() => {
     const startSimulation = async () => {
+      if (!user) return; // Wait for user to be available
       setIsLoading(true);
       try {
         const initialStep = await getSimulationStep({
+          username: getUsername(user),
           careerTitle: careerDetails!.title,
           history: [],
         });
@@ -45,10 +54,10 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
       }
     };
     startSimulation();
-  }, [careerDetails, toast]);
+  }, [careerDetails, toast, user]);
   
   const handleChoice = async (choice: { id: string; text: string }) => {
-    if (!currentStep) return;
+    if (!currentStep || !user) return;
     setIsChoosing(true);
 
     const newHistory: HistoryItem[] = [...history, { scenario: currentStep.scenario, choice: choice.text }];
@@ -56,6 +65,7 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
 
     try {
       const nextStep = await getSimulationStep({
+        username: getUsername(user),
         careerTitle: careerDetails!.title,
         history: newHistory,
       });
@@ -73,10 +83,12 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
   };
   
   const restartSimulation = async () => {
+    if (!user) return;
     setIsLoading(true);
     setHistory([]);
     try {
         const initialStep = await getSimulationStep({
+          username: getUsername(user),
           careerTitle: careerDetails!.title,
           history: [],
         });

@@ -22,6 +22,11 @@ type Meetup = {
     date: string;
 };
 
+const getUsername = (user: any) => {
+    if (!user) return 'Anonymous';
+    return user.displayName || user.email?.split('@')[0] || 'Anonymous';
+}
+
 export default function MeetupsPage() {
     const [title, setTitle] = useState('');
     const [topic, setTopic] = useState('');
@@ -80,7 +85,7 @@ export default function MeetupsPage() {
                   date,
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
-                  creatorName: user.displayName || user.email || 'Anonymous',
+                  creatorName: getUsername(user),
                 });
                 
                 setTitle('');

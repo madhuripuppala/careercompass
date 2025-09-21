@@ -25,6 +25,11 @@ type StudyGroup = {
     createdBy?: string;
 };
 
+const getUsername = (user: any) => {
+    if (!user) return 'Anonymous';
+    return user.displayName || user.email?.split('@')[0] || 'Anonymous';
+}
+
 export default function StudyRoomPage() {
     const [roomTitle, setRoomTitle] = useState('');
     const [roomTopic, setRoomTopic] = useState('');
@@ -84,7 +89,7 @@ export default function StudyRoomPage() {
                   members: 1, 
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
-                  creatorName: user.displayName || user.email || 'Anonymous',
+                  creatorName: getUsername(user),
                 });
                 
                 const userRef = doc(db, 'users', user.uid);
