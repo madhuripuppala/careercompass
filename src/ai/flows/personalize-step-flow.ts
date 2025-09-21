@@ -73,16 +73,15 @@ export async function getPersonalizedStep(
     const response = result.response;
     const text = response.text();
 
-    // Clean the response to ensure it's a valid JSON string
-    const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
-
-    const parsedJson = JSON.parse(cleanedText);
+    // The model is configured to return JSON, so we can parse it directly.
+    const parsedJson = JSON.parse(text);
     
     // Validate the parsed JSON against our Zod schema
     const validationResult = PersonalizedStepSchema.safeParse(parsedJson);
 
     if (!validationResult.success) {
       console.error("AI output failed Zod validation:", validationResult.error);
+      console.error("Raw AI output that was parsed:", text);
       throw new Error("The AI returned a plan with an invalid structure.");
     }
     
