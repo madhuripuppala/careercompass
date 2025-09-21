@@ -48,8 +48,7 @@ export function AppSidebar() {
   
   const getUsername = () => {
     if (!user) return 'Guest';
-    if (user.displayName) return user.displayName;
-    return user.email?.split('@')[0] || 'User';
+    return user.displayName || user.email?.split('@')[0] || 'User';
   }
 
   return (

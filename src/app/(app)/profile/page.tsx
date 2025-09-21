@@ -1,13 +1,15 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/auth-context';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Loader2, Award, Briefcase, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
+import { app } from '@/lib/firebase';
+import { getFirestore, doc, onSnapshot } from 'firebase/firestore';
 
 type Post = {
   id: string;
@@ -63,11 +65,24 @@ function ProfileStats({ stats }: { stats: UserStats }) {
 }
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [posts] = useState<Post[]>([]);
   const [loadingPosts] = useState(false);
+  const [stats, setStats] = useState<UserStats>({});
   
-  if (!user) {
+  useEffect(() => {
+      if (!user) return;
+      const db = getFirestore(app);
+      const userRef = doc(db, 'users', user.uid);
+      const unsubscribe = onSnapshot(userRef, (doc) => {
+          if (doc.exists()) {
+              setStats(doc.data().stats || {});
+          }
+      });
+      return () => unsubscribe();
+  }, [user]);
+  
+  if (authLoading || !user) {
     return (
         <div className="flex justify-center p-8">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -75,7 +90,8 @@ export default function ProfilePage() {
     )
   }
   
-  const currentUsername = user.displayName || 'Guest User';
+  const currentUsername = user.displayName || user.email?.split('@')[0] || 'Guest User';
+  const fallbackChar = currentUsername.charAt(0).toUpperCase();
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
@@ -84,7 +100,7 @@ export default function ProfilePage() {
           <div className="flex flex-col items-center gap-4 sm:flex-row">
             <Avatar className="h-24 w-24 border-2 border-primary">
               <AvatarImage src={user.photoURL || undefined} />
-              <AvatarFallback>{currentUsername.charAt(0).toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{fallbackChar}</AvatarFallback>
             </Avatar>
             <div className="flex-1 text-center sm:text-left">
               <CardTitle className="text-2xl">{currentUsername}</CardTitle>
@@ -100,7 +116,7 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
       
-      <ProfileStats stats={{}} />
+      <ProfileStats stats={stats} />
 
       <div>
         <h2 className="text-2xl font-bold tracking-tight">My Milestones</h2>

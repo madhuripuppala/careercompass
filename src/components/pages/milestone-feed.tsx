@@ -121,7 +121,7 @@ function PostInput() {
         content,
         category,
         author: {
-          name: user.displayName || 'Guest User',
+          name: user.displayName || user.email?.split('@')[0] || 'Guest User',
           avatar: user.photoURL,
           uid: user.uid,
         },
@@ -154,6 +154,11 @@ function PostInput() {
       setIsPosting(false);
     }
   };
+  
+  const getUsername = () => {
+      if (!user) return 'G';
+      return user.displayName?.charAt(0).toUpperCase() || user.email?.charAt(0).toUpperCase() || 'G';
+  }
 
   return (
     <Card className="overflow-hidden">
@@ -162,7 +167,7 @@ function PostInput() {
           <div className="flex items-start gap-4">
             <Avatar>
               <AvatarImage src={user?.photoURL || undefined} />
-              <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'G'}</AvatarFallback>
+              <AvatarFallback>{getUsername()}</AvatarFallback>
             </Avatar>
             <div className='flex-1'>
               <Textarea
@@ -210,7 +215,7 @@ function PostInput() {
   );
 }
 
-const getUsername = (author: any) => {
+const getUsername = (author?: { name?: string; email?: string; } | null) => {
     if (!author) return 'User';
     return author.name || author.email?.split('@')[0] || 'User';
 };
@@ -264,6 +269,10 @@ function NotesSection({ postId }: { postId: string }) {
             setIsPosting(false);
         }
     };
+    
+    const getFallback = (author: any) => {
+        return getUsername(author).charAt(0).toUpperCase();
+    }
 
     return (
         <div className="p-4 space-y-4">
@@ -276,7 +285,7 @@ function NotesSection({ postId }: { postId: string }) {
                     <div key={note.id} className="flex items-start gap-3">
                         <Avatar className="h-8 w-8">
                             <AvatarImage src={note.author?.avatar || undefined} />
-                            <AvatarFallback>{getUsername(note.author).charAt(0).toUpperCase()}</AvatarFallback>
+                            <AvatarFallback>{getFallback(note.author)}</AvatarFallback>
                         </Avatar>
                         <div className="flex-1 rounded-lg bg-muted px-3 py-2">
                             <div className="flex items-center justify-between">
@@ -296,7 +305,7 @@ function NotesSection({ postId }: { postId: string }) {
             <div className="flex items-start gap-3">
                 <Avatar className="h-8 w-8">
                     <AvatarImage src={user?.photoURL || undefined} />
-                    <AvatarFallback>{user?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'G'}</AvatarFallback>
+                    <AvatarFallback>{user ? getUsername(user).charAt(0).toUpperCase() : 'G'}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1 space-y-2">
                     <Textarea 
@@ -418,6 +427,10 @@ export function MilestoneFeed() {
   const toggleNotes = (postId: string) => {
       setOpenNotesId(prev => prev === postId ? null : postId);
   }
+  
+  const getFallback = (author: any) => {
+      return getUsername(author).charAt(0).toUpperCase();
+  }
 
 
   return (
@@ -434,7 +447,7 @@ export function MilestoneFeed() {
              <CardHeader className="p-4 flex-row items-center gap-3 space-y-0">
                 <Avatar>
                   <AvatarImage src={post.author?.avatar || undefined} alt={getUsername(post.author)} />
-                  <AvatarFallback>{getUsername(post.author).charAt(0).toUpperCase()}</AvatarFallback>
+                  <AvatarFallback>{getFallback(post.author)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                     <p className="font-semibold text-card-foreground">
