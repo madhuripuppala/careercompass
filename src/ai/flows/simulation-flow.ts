@@ -9,7 +9,6 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 
 const StoryStepSchema = z.object({
@@ -88,7 +87,7 @@ The narrative should be a single, descriptive paragraph that sets the scene and 
   `;
 
   const { output } = await ai.generate({
-    model: googleAI('gemini-1.5-flash'),
+    model: 'googleai/gemini-1.5-flash',
     prompt: prompt,
     output: {
       format: 'json',

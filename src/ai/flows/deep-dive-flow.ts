@@ -10,7 +10,6 @@
 
 import { z } from 'zod';
 import { ai } from '@/ai/genkit';
-import { googleAI } from '@genkit-ai/googleai';
 
 // Input and Output Schemas (using Zod for validation)
 const DeepDiveInputSchema = z.object({
@@ -76,7 +75,7 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
   `;
 
   const { output } = await ai.generate({
-    model: googleAI('gemini-1.5-flash'),
+    model: 'googleai/gemini-1.5-flash',
     prompt: prompt,
     output: {
       format: 'json',
