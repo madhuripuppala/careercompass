@@ -8,9 +8,18 @@
  * - RecommendationOutput - The return type for the getCareerRecommendation function.
  */
 
-import { z } from 'genkit';
+import { z } from 'zod';
 import { careers } from '@/lib/data';
-import { ai } from '@/ai/genkit';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// Basic validation for the API key
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error('The GEMINI_API_KEY environment variable is missing.');
+}
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+
 
 // Create a simple array of career IDs and titles for the prompt
 const availableCareers = careers.map(c => ({ id: c.id, title: c.title, description: c.description }));
@@ -31,6 +40,8 @@ export type RecommendationOutput = z.infer<typeof RecommendationOutputSchema>;
 
 
 export async function getCareerRecommendation(input: RecommendationInput): Promise<RecommendationOutput> {
+    RecommendationInputSchema.parse(input);
+
     const prompt = `
     You are a career advisor AI. Your task is to recommend the most suitable career for a user based on their answers to a discovery quiz.
 
@@ -48,27 +59,23 @@ export async function getCareerRecommendation(input: RecommendationInput): Promi
     ${JSON.stringify(availableCareers, null, 2)}
   `;
 
-    const { output } = await ai.generate({
-        model: 'googleai/gemini-1.5-flash',
-        prompt: prompt,
-        output: {
-            format: 'json',
-        }
-    });
+  try {
+    const result = await model.generateContent(prompt);
+    const response = result.response;
+    const text = response.text();
 
-    if (!output) {
-      throw new Error("AI failed to generate a recommendation.");
+    const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const parsedOutput = JSON.parse(cleanedJson);
+
+    const validatedResult = RecommendationOutputSchema.parse(parsedOutput);
+
+    if (careers.some(c => c.id === validatedResult.careerId)) {
+        return validatedResult;
     }
-    
-    try {
-        const result = RecommendationOutputSchema.parse(output);
-        if (careers.some(c => c.id === result.careerId)) {
-            return result;
-        }
-    } catch (e) {
-        console.error("AI returned invalid JSON or a non-existent careerId:", e);
-    }
-    
-    // Fallback to a default if parsing or validation fails
-    return { careerId: 'software-engineer' };
+  } catch (e) {
+      console.error("AI returned invalid JSON or a non-existent careerId:", e);
+  }
+  
+  // Fallback to a default if parsing or validation fails
+  return { careerId: 'software-engineer' };
 }

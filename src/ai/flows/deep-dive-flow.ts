@@ -9,7 +9,15 @@
  */
 
 import { z } from 'zod';
-import { ai } from '@/ai/genkit';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// Basic validation for the API key
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error('The GEMINI_API_KEY environment variable is missing.');
+}
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
 
 // Input and Output Schemas (using Zod for validation)
 const DeepDiveInputSchema = z.object({
@@ -74,24 +82,22 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
     Ensure the tone is supportive and empowering.
   `;
 
-  const { output } = await ai.generate({
-    model: 'googleai/gemini-1.5-flash',
-    prompt: prompt,
-    output: {
-      format: 'json',
-    },
-  });
-
-  if (!output) {
-    throw new Error('AI failed to generate a response.');
-  }
-
   try {
+    const result = await model.generateContent(prompt);
+    const response = result.response;
+    const text = response.text();
+    
+    // The Gemini API returns the JSON as a string, sometimes wrapped in markdown.
+    // We need to clean it up before parsing.
+    const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const parsedOutput = JSON.parse(cleanedJson);
+
     // Validate the AI's JSON output against our schema
-    const parsedOutput = DeepDiveOutputSchema.parse(output);
-    return parsedOutput;
+    const validatedOutput = DeepDiveOutputSchema.parse(parsedOutput);
+    return validatedOutput;
+
   } catch (error) {
-    console.error("Failed to parse AI output:", error);
+    console.error("Failed to get deep dive or parse AI output:", error);
     throw new Error("The AI returned an invalid plan. Please try again.");
   }
 }

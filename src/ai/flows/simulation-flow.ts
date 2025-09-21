@@ -8,8 +8,17 @@
  * - SimulationStep - The output type for the getSimulationStep function.
  */
 
-import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// Basic validation for the API key
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error('The GEMINI_API_KEY environment variable is missing.');
+}
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+
 
 const StoryStepSchema = z.object({
   narrative: z.string(),
@@ -46,7 +55,7 @@ export async function getSimulationStep(input: SimulationInput): Promise<Simulat
     if (history && history.length > 0) {
         storyHistoryText = `
 Here is the story so far:
-${history.map(step => `- The user previously chose: "${step.choice}"\n- Which resulted in this situation: "${step.narrative}"`).join('\n')}
+${history.map(step => `- The user previously chose: "${step.choice}"\\n- Which resulted in this situation: "${step.narrative}"`).join('\n')}
 
 The user has now made the following choice:
 "${choice}"
@@ -86,23 +95,19 @@ The narrative should be a single, descriptive paragraph that sets the scene and 
     }
   `;
 
-  const { output } = await ai.generate({
-    model: 'googleai/gemini-1.5-flash',
-    prompt: prompt,
-    output: {
-      format: 'json',
-    },
-  });
-
-  if (!output) {
-    throw new Error('AI failed to generate a response.');
-  }
-  
   try {
-    const parsedOutput = SimulationStepSchema.parse(output);
-    return parsedOutput;
+    const result = await model.generateContent(prompt);
+    const response = result.response;
+    const text = response.text();
+
+    const cleanedJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
+    const parsedOutput = JSON.parse(cleanedJson);
+
+    const validatedOutput = SimulationStepSchema.parse(parsedOutput);
+    return validatedOutput;
+
   } catch (error) {
-    console.error("Failed to parse AI output:", error);
+    console.error("Failed to get simulation step or parse AI output:", error);
     throw new Error("The AI returned an invalid story step. Please try again.");
   }
 }
