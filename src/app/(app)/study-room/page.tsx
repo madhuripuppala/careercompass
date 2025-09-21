@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment, runTransaction, setDoc } from "firebase/firestore";
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, doc, updateDoc, increment, runTransaction, setDoc, getDoc } from "firebase/firestore";
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { Slider } from '@/components/ui/slider';
@@ -34,14 +34,12 @@ const updateUserStats = async (userId: string) => {
     const db = getFirestore(app);
     const userRef = doc(db, 'users', userId);
     try {
-        await runTransaction(db, async (transaction) => {
-            const userDoc = await transaction.get(userRef);
-            if (!userDoc.exists()) {
-                transaction.set(userRef, { stats: { studySessionsJoined: 1 } });
-            } else {
-                transaction.update(userRef, { 'stats.studySessionsJoined': increment(1) });
-            }
-        });
+        const userDoc = await getDoc(userRef);
+        if (!userDoc.exists()) {
+            await setDoc(userRef, { stats: { studySessionsJoined: 1 } });
+        } else {
+            await updateDoc(userRef, { 'stats.studySessionsJoined': increment(1) });
+        }
     } catch (e) {
         console.error("Failed to update user stats:", e);
         // We don't re-throw the error, as failing to update stats is not critical
@@ -104,20 +102,19 @@ export default function StudyRoomPage() {
                   title: roomTitle,
                   topic: roomTopic || 'General',
                   capacity: memberLimit[0],
-                  members: 1, 
+                  members: 0, // Start with 0, joining will increment
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
                   creatorName: getUsername(user),
                 });
                 
-                // Update stats after successfully creating the room and navigating
-                await updateUserStats(user.uid);
-                
                 setRoomTitle('');
                 setRoomTopic('');
                 setMemberLimit([10]);
                 setIsDialogOpen(false);
-                router.push(`/study-room/${docRef.id}`);
+                
+                // Now join the room, which also handles stat updates
+                await handleJoinRoom(docRef.id);
 
             } catch (error) {
                 console.error("Error adding document: ", error);
@@ -126,8 +123,7 @@ export default function StudyRoomPage() {
                     title: 'Failed to create room.',
                     description: (error as Error).message
                 })
-            } finally {
-                setIsCreating(false);
+                 setIsCreating(false);
             }
         }
     }
@@ -168,7 +164,6 @@ export default function StudyRoomPage() {
                 title: 'Failed to join room.',
                 description: error.message
             });
-        } finally {
             setJoiningRoomId(null);
         }
     }
@@ -231,7 +226,7 @@ export default function StudyRoomPage() {
                 <DialogFooter>
                     <Button type="submit" onClick={handleCreateRoom} disabled={isCreating || !roomTitle.trim()}>
                         {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                        Create Room
+                        Create and Join Room
                     </Button>
                 </DialogFooter>
             </DialogContent>
