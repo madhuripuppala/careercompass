@@ -125,14 +125,30 @@ export async function getCareerRecommendation(
         throw new Error("The AI returned an invalid recommendation format. Please try again.");
     }
   } catch (error: any) {
-    console.error("Failed to get career recommendation:", error);
-    // Fallback in case of API error or the re-thrown parsing error
+    console.error("Failed to get career recommendation:", error.message);
+    
+    // Fallback in case of API error (like rate limiting) or a parsing error
+    let reason = "Based on general demand and versatility, this is a solid starting point. We encountered an issue generating a personalized recommendation, but this path offers a wide range of opportunities.";
+    if (error.message.includes('429')) {
+        reason = "Our AI is experiencing high demand. While we wait for capacity, here is a popular career path to explore. Please try again in a few minutes for personalized results.";
+    }
+
      return {
       recommendations: [
         {
           title: 'Software Engineer',
           description: 'Build and maintain software applications, from web apps to mobile solutions.',
-          reasoning: "Based on general demand and versatility, Software Engineer is a solid starting point. We encountered an issue generating a personalized recommendation, but this path offers a wide range of opportunities.",
+          reasoning: reason,
+        },
+        {
+          title: 'UI/UX Designer',
+          description: 'Craft intuitive and visually appealing digital experiences for websites and apps.',
+          reasoning: reason,
+        },
+        {
+          title: 'Data Scientist',
+          description: 'Analyze complex data to uncover insights and drive business decisions.',
+          reasoning: reason,
         }
       ],
     };
