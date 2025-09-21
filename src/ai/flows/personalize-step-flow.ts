@@ -70,6 +70,9 @@ export async function getPersonalizedStep(
 ): Promise<PersonalizedStep> {
   const model = genAI.getGenerativeModel({ 
     model: 'gemini-pro',
+    generationConfig: {
+      responseMimeType: "application/json",
+    },
   });
 
   const populatedPrompt = prompt.replace('{{{task}}}', input.task);
@@ -80,6 +83,7 @@ export async function getPersonalizedStep(
     const text = response.text();
 
     try {
+      // Since we are using JSON output mode, we can parse it directly.
       const parsed = JSON.parse(text);
       const validated = PersonalizedStepSchema.parse(parsed);
       return validated;
