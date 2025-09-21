@@ -169,10 +169,10 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
                             onClick={() => handleChoice(choice.text)}
                             disabled={isLoading || currentStep.isFinalStep}
                         >
-                            <div className="flex flex-col items-start gap-1">
-                                <p className="whitespace-normal">{choice.text}</p>
-                                <p className="text-xs text-muted-foreground">{choice.outcome}</p>
-                            </div>
+                            <p className="whitespace-normal">
+                                {choice.text}
+                                <span className="text-xs text-muted-foreground ml-2">{choice.outcome}</span>
+                            </p>
                         </Button>
                     ))}
                 </div>
