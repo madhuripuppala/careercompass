@@ -8,22 +8,20 @@ import { careers, getCareerById } from '@/lib/data';
 import Link from 'next/link';
 
 type RoadmapViewProps = {
-    selectedCareerId?: string;
+    selectedCareer: string;
 }
 
-export function RoadmapView({ selectedCareerId }: RoadmapViewProps) {
-  const selectedCareer = getCareerById(selectedCareerId);
+export function RoadmapView({ selectedCareer }: RoadmapViewProps) {
+  const careerTitle = decodeURIComponent(selectedCareer);
   
-  if (!selectedCareer) {
-    return <p>Career not found. Please select a valid career.</p>;
-  }
-
-  const roadmap = selectedCareer.roadmap;
+  // Try to find a static career first for its roadmap template
+  let careerTemplate = getCareerById(careerTitle.toLowerCase().replace(/ /g, '-')) || careers[0];
+  const roadmap = careerTemplate.roadmap;
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Your Roadmap for {selectedCareer.title}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Your Roadmap for {careerTitle}</h1>
         <p className="mt-2 text-muted-foreground">
           This is your action plan. Select any step to get a detailed, AI-powered checklist.
         </p>

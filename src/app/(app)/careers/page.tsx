@@ -64,7 +64,7 @@ function CareerRecommendations({ query }: { query: RecommendationInput }) {
             </CardContent>
             <CardFooter className="p-6 pt-0">
                 <Button asChild className="w-full">
-                  <Link href={`/roadmap?career=${encodeURIComponent(rec.title)}`}>
+                  <Link href={`/careers/${encodeURIComponent(rec.title.toLowerCase().replace(/ /g, '-'))}`}>
                     View Roadmap <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
