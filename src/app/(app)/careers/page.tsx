@@ -97,7 +97,7 @@ function NoQueryView() {
     )
 }
 
-export default function CareersPage() {
+function CareersView() {
   const searchParams = useSearchParams();
   const query: RecommendationInput | null = searchParams.has('goals')
     ? {
@@ -109,9 +109,13 @@ export default function CareersPage() {
       }
     : null;
 
+  return query ? <CareerRecommendations query={query} /> : <NoQueryView />;
+}
+
+export default function CareersPage() {
   return (
-    <Suspense fallback={<Loader2 className="h-8 w-8 animate-spin" />}>
-        {query ? <CareerRecommendations query={query} /> : <NoQueryView />}
+    <Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+        <CareersView />
     </Suspense>
   );
 }
