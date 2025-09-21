@@ -7,21 +7,9 @@
  * - RecommendationInput - The input type for the getCareerRecommendation function.
  * - RecommendationOutput - The return type for the getCareerRecommendation function.
  */
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { ai } from '@/ai/genkit';
 import { careers } from '@/lib/data';
 import { z } from 'zod';
-
-if (!process.env.GEMINI_API_KEY) {
-  throw new Error('GEMINI_API_KEY is not set');
-}
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({
-  model: 'gemini-1.5-flash-latest',
-  generationConfig: {
-    responseMimeType: 'application/json',
-  },
-});
 
 const RecommendationInputSchema = z.object({
   goals: z.string().describe("User's primary career goals and objectives."),
@@ -59,50 +47,47 @@ const RecommendationOutputSchema = z.object({
 });
 export type RecommendationOutput = z.infer<typeof RecommendationOutputSchema>;
 
-const recommendationPrompt = `
-    You are a career advisor AI. Your task is to recommend 3-5 suitable careers for a user and provide a brief justification for each choice.
+const recommendationPrompt = ai.definePrompt({
+    name: 'recommendationPrompt',
+    input: { schema: RecommendationInputSchema },
+    output: { schema: RecommendationOutputSchema },
+    prompt: `
+        You are a career advisor AI. Your task is to recommend 3-5 suitable careers for a user and provide a brief justification for each choice.
 
-    Analyze the user's profile below:
-    - **Career Goals:** {goals}
-    - **Current Situation (Skills, Constraints):** {situation}
-    - **Education & Interests:** {education}
-    - **Work Preferences & Values:** {preferences}
-    - **Obstacles:** {obstacles}
+        Analyze the user's profile below:
+        - **Career Goals:** {{{goals}}}
+        - **Current Situation (Skills, Constraints):** {{{situation}}}
+        - **Education & Interests:** {{{education}}}
+        - **Work Preferences & Values:** {{{preferences}}}
+        - **Obstacles:** {{{obstacles}}}
 
-    Based on this information, generate a list of 3 to 5 diverse and relevant career suggestions.
-    You can suggest common careers, but also try to include at least one or two more creative or less obvious options that might be a good fit.
-    
-    Do not use the list of available careers below. Generate new, personalized recommendations.
-    Available Careers (for context only, do not limit your suggestions to this list):
-    ${JSON.stringify(careers.map(c => ({ id: c.id, title: c.title, description: c.description })), null, 2)}
-    
-    Your output MUST be a JSON object that follows this Zod schema:
-    ${JSON.stringify(RecommendationOutputSchema.shape)}
-  `;
+        Based on this information, generate a list of 3 to 5 diverse and relevant career suggestions.
+        You can suggest common careers, but also try to include at least one or two more creative or less obvious options that might be a good fit.
+        
+        Do not use the list of available careers below. Generate new, personalized recommendations.
+        Available Careers (for context only, do not limit your suggestions to this list):
+        ${JSON.stringify(careers.map(c => ({ id: c.id, title: c.title, description: c.description })), null, 2)}
+    `,
+});
+
+const recommendationFlow = ai.defineFlow({
+    name: 'recommendationFlow',
+    inputSchema: RecommendationInputSchema,
+    outputSchema: RecommendationOutputSchema,
+}, async (input) => {
+    const { output } = await recommendationPrompt(input);
+    if (!output) {
+        throw new Error("The AI failed to return a recommendation.");
+    }
+    return output;
+});
+
 
 export async function getCareerRecommendation(
   input: RecommendationInput
 ): Promise<RecommendationOutput> {
-  const filledPrompt = recommendationPrompt
-    .replace('{goals}', input.goals)
-    .replace('{situation}', input.situation)
-    .replace('{education}', input.education)
-    .replace('{preferences}', input.preferences)
-    .replace('{obstacles}', input.obstacles);
-
   try {
-    const result = await model.generateContent(filledPrompt);
-    const response = await result.response;
-    const text = response.text();
-    const parsed = JSON.parse(text);
-
-    const validation = RecommendationOutputSchema.safeParse(parsed);
-    if (!validation.success) {
-      console.error("AI output validation failed:", validation.error);
-      throw new Error("The AI returned an invalid recommendation format.");
-    }
-
-    return validation.data;
+    return await recommendationFlow(input);
   } catch (error) {
     console.error("Failed to get career recommendation or parse AI output:", error);
     // Fallback to a default if parsing or validation fails
