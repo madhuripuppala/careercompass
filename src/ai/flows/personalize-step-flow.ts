@@ -38,16 +38,6 @@ const PersonalizedStepSchema = z.object({
 });
 export type PersonalizedStep = z.infer<typeof PersonalizedStepSchema>;
 
-const apiKey = process.env.GEMINI_ROADMAP_API_KEY || process.env.GEMINI_API_KEY || '';
-
-const genAI = new GoogleGenerativeAI(apiKey);
-const model = genAI.getGenerativeModel({
-  model: 'gemini-1.5-flash-latest',
-  generationConfig: {
-    responseMimeType: 'application/json',
-  },
-});
-
 const promptTemplate = `
         You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
         You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting in your response. Your entire response must be the JSON object itself.
@@ -75,6 +65,18 @@ const promptTemplate = `
 export async function getPersonalizedStep(
   input: PersonalizeStepInput
 ): Promise<PersonalizedStep> {
+  const apiKey = process.env.GEMINI_ROADMAP_API_KEY || process.env.GEMINI_API_KEY || '';
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not set.');
+  }
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({
+    model: 'gemini-1.5-flash-latest',
+    generationConfig: {
+      responseMimeType: 'application/json',
+    },
+  });
+
   const populatedPrompt = promptTemplate.replace('{{task}}', input.task);
 
   try {
