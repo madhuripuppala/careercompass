@@ -108,8 +108,8 @@ export default function LandingPage() {
       <div className="flex min-h-screen flex-col">
         <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm">
           <div className="container flex h-14 items-center">
+            <SidebarTrigger className="mr-2" />
             <div className="flex items-center gap-2.5">
-              <SidebarTrigger />
               <Link href="/" className="flex items-center gap-2.5">
                   <Icons.logo className="h-7 w-7 text-primary" />
                   <span className="text-lg font-semibold tracking-tight text-primary">
