@@ -8,9 +8,9 @@
  * - RecommendationOutput - The return type for the getCareerRecommendation function.
  */
 
-import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { careers } from '@/lib/data';
+import { generate } from 'genkit';
 import { googleAI } from '@genkit-ai/googleai';
 
 // Create a simple array of career IDs and titles for the prompt
@@ -32,63 +32,44 @@ export type RecommendationOutput = z.infer<typeof RecommendationOutputSchema>;
 
 
 export async function getCareerRecommendation(input: RecommendationInput): Promise<RecommendationOutput> {
-  return recommendationFlow(input);
-}
-
-
-const recommendationPrompt = ai.definePrompt({
-  name: 'recommendationPrompt',
-  model: googleAI('gemini-1.5-flash'),
-  input: { schema: RecommendationInputSchema },
-  output: { schema: RecommendationOutputSchema },
-  prompt: `
+    const prompt = `
     You are a career advisor AI. Your task is to recommend the most suitable career for a user based on their answers to a discovery quiz.
 
     Analyze the user's profile below:
-    - **Career Goals:** {{{goals}}}
-    - **Current Situation (Skills, Constraints):** {{{situation}}}
-    - **Education & Interests:** {{{education}}}
-    - **Work Preferences & Values:** {{{preferences}}}
-    - **Obstacles:** {{{obstacles}}}
+    - **Career Goals:** ${input.goals}
+    - **Current Situation (Skills, Constraints):** ${input.situation}
+    - **Education & Interests:** ${input.education}
+    - **Work Preferences & Values:** ${input.preferences}
+    - **Obstacles:** ${input.obstacles}
 
-    Based on this information, choose the single best career path from the following list. Respond only with the JSON object containing the chosen career's \`careerId\`.
+    Based on this information, choose the single best career path from the following list. 
+    Respond ONLY with a JSON object containing the chosen career's "careerId". For example: {"careerId": "software-engineer"}
 
     Available Careers:
     ${JSON.stringify(availableCareers, null, 2)}
-  `,
-});
+  `;
 
-const recommendationFlow = ai.defineFlow(
-  {
-    name: 'recommendationFlow',
-    inputSchema: RecommendationInputSchema,
-    outputSchema: RecommendationOutputSchema,
-  },
-  async (input) => {
-    const { output } = await recommendationPrompt(input);
-    
-    // Fallback logic in case the model doesn't return a valid ID
-    if (!output?.careerId || !careers.some(c => c.id === output.careerId)) {
-        console.warn("AI recommendation was invalid or empty. Falling back to keyword match.");
-        const allAnswers = Object.values(input).join(' ').toLowerCase();
-        let maxScore = 0;
-        let recommendationId = 'software-engineer'; // Default fallback
-
-        for (const career of careers) {
-            let currentScore = 0;
-            // A simple keyword match as a fallback
-            const keywords = `${career.title} ${career.description}`.toLowerCase();
-            if (keywords.split(' ').some(kw => allAnswers.includes(kw))) {
-                currentScore++;
-            }
-             if (currentScore > maxScore) {
-                maxScore = currentScore;
-                recommendationId = career.id;
-            }
+    const { output } = await generate({
+        model: googleAI('gemini-1.5-flash'),
+        prompt: prompt,
+        output: {
+            format: 'json',
         }
-        return { careerId: recommendationId };
+    });
+
+    if (!output) {
+      throw new Error("AI failed to generate a recommendation.");
     }
     
-    return output;
-  }
-);
+    try {
+        const result = RecommendationOutputSchema.parse(output);
+        if (careers.some(c => c.id === result.careerId)) {
+            return result;
+        }
+    } catch (e) {
+        console.error("AI returned invalid JSON or a non-existent careerId:", e);
+    }
+    
+    // Fallback to a default if parsing or validation fails
+    return { careerId: 'software-engineer' };
+}
