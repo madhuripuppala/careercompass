@@ -260,13 +260,6 @@ export default function LandingPage() {
                     variants={sectionVariants}
                 >
                     <div className="container mx-auto max-w-3xl space-y-6">
-                        <div className="text-center">
-                            <h2 className="inline-flex items-center gap-2 text-3xl font-bold">
-                                <MessageSquare className="h-8 w-8 text-primary" />
-                                Share Your Feedback
-                            </h2>
-                            <p className="mt-2 text-muted-foreground">Help us improve Career Compass. Your insights are valuable.</p>
-                        </div>
                         <Card>
                              <CardHeader>
                                 <CardTitle>Share Your Feedback</CardTitle>

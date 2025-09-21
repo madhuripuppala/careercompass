@@ -162,6 +162,7 @@ export function SimulationView() {
       <Card>
         <CardHeader>
           <CardTitle>Select a Career to Simulate</CardTitle>
+          <CardDescription>Choose a career to start the simulation.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center gap-4 p-8 text-center">
             <Briefcase className="h-16 w-16 text-primary" />
