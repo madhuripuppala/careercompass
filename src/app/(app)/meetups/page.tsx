@@ -5,12 +5,12 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, MapPin, PlusCircle, Loader2 } from 'lucide-react';
+import { Calendar, MapPin, PlusCircle, Loader2, Video } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { app } from '@/lib/firebase';
-import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, orderBy } from "firebase/firestore";
+import { getFirestore, collection, addDoc, onSnapshot, query, serverTimestamp, orderBy, doc, runTransaction, increment } from "firebase/firestore";
 import { useAuth } from '@/context/auth-context';
 import { useToast } from '@/hooks/use-toast';
 
@@ -35,6 +35,7 @@ export default function MeetupsPage() {
     const [meetups, setMeetups] = useState<Meetup[]>([]);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
+    const [joiningMeetupId, setJoiningMeetupId] = useState<string | null>(null);
     const router = useRouter();
     const { user } = useAuth();
     const { toast } = useToast();
@@ -86,6 +87,7 @@ export default function MeetupsPage() {
                   createdAt: serverTimestamp(),
                   createdBy: user.uid,
                   creatorName: getUsername(user),
+                  members: 0,
                 });
                 
                 setTitle('');
@@ -107,13 +109,46 @@ export default function MeetupsPage() {
         }
     }
 
+    const handleJoinMeetup = async (meetupId: string) => {
+        if (!user) {
+            toast({ variant: 'destructive', title: 'You must be logged in to join a meetup.' });
+            return;
+        }
+        setJoiningMeetupId(meetupId);
+        const db = getFirestore(app);
+        const meetupRef = doc(db, 'meetups', meetupId);
+        
+        try {
+            // We can increment a member count if we want, similar to study rooms
+            await runTransaction(db, async (transaction) => {
+                const meetupSnap = await transaction.get(meetupRef);
+                if (!meetupSnap.exists()) {
+                    throw new Error("Meetup does not exist!");
+                }
+                // Optionally increment a member count
+                transaction.update(meetupRef, { members: increment(1) });
+            });
+            
+            router.push(`/study-room/${meetupId}`);
+
+        } catch (error: any) {
+            console.error("Error joining meetup:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Failed to join meetup.',
+                description: error.message
+            });
+            setJoiningMeetupId(null);
+        }
+    }
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Professional Meetups</h1>
           <p className="mt-2 text-muted-foreground">
-            Find and list professional events to network and learn from industry experts.
+            Find, list, and join professional events to network and learn from industry experts.
           </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -127,7 +162,7 @@ export default function MeetupsPage() {
                 <DialogHeader>
                     <DialogTitle>Create a New Meetup</DialogTitle>
                     <DialogDescription>
-                        Fill in the details for your new professional event.
+                        Fill in the details for your new professional event. A video room will be created automatically.
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -190,7 +225,14 @@ export default function MeetupsPage() {
                 </div>
               </CardContent>
               <CardFooter className="border-t p-6 sm:border-l sm:border-t-0">
-                <Button variant="outline">View Details</Button>
+                <Button className="w-full" onClick={() => handleJoinMeetup(meetup.id)} disabled={!!joiningMeetupId}>
+                    {joiningMeetupId === meetup.id ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                        <Video className="mr-2 h-4 w-4" />
+                    )}
+                    Join Meetup
+                </Button>
               </CardFooter>
             </Card>
           ))}
