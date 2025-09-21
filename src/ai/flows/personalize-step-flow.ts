@@ -10,6 +10,7 @@
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { z } from 'zod';
+import { zodToJsonSchema } from 'zod-to-json-schema';
 
 if (!process.env.GEMINI_API_KEY) {
   throw new Error('GEMINI_API_KEY is not set');
@@ -49,8 +50,8 @@ const personalizePrompt = `
     Generate a short, encouraging introduction and then a list of 3-5 specific, actionable steps a student can take to complete this task.
     For each step, provide a clear title and a brief description.
     
-    Your output MUST be a JSON object that follows this Zod schema:
-    ${JSON.stringify(PersonalizedStepSchema.shape)}
+    Your output MUST be a JSON object that follows this JSON schema:
+    ${JSON.stringify(zodToJsonSchema(PersonalizedStepSchema))}
   `;
 
 export async function getPersonalizedStep(
