@@ -8,9 +8,9 @@
  * - DeepDiveOutput - The return type for the getDeepDive function.
  */
 
-import { generate } from 'genkit';
-import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
+import { ai } from '@/ai/genkit';
+import { googleAI } from '@genkit-ai/googleai';
 
 // Input and Output Schemas (using Zod for validation)
 const DeepDiveInputSchema = z.object({
@@ -75,7 +75,7 @@ export async function getDeepDive(input: DeepDiveInput): Promise<DeepDiveOutput>
     Ensure the tone is supportive and empowering.
   `;
 
-  const { output } = await generate({
+  const { output } = await ai.generate({
     model: googleAI('gemini-1.5-flash'),
     prompt: prompt,
     output: {

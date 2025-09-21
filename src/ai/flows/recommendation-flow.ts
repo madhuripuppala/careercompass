@@ -10,7 +10,7 @@
 
 import { z } from 'genkit';
 import { careers } from '@/lib/data';
-import { generate } from 'genkit';
+import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
 
 // Create a simple array of career IDs and titles for the prompt
@@ -49,7 +49,7 @@ export async function getCareerRecommendation(input: RecommendationInput): Promi
     ${JSON.stringify(availableCareers, null, 2)}
   `;
 
-    const { output } = await generate({
+    const { output } = await ai.generate({
         model: googleAI('gemini-1.5-flash'),
         prompt: prompt,
         output: {

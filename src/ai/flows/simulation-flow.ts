@@ -8,7 +8,7 @@
  * - SimulationStep - The output type for the getSimulationStep function.
  */
 
-import { generate } from 'genkit';
+import { ai } from '@/ai/genkit';
 import { googleAI } from '@genkit-ai/googleai';
 import { z } from 'zod';
 
@@ -87,7 +87,7 @@ The narrative should be a single, descriptive paragraph that sets the scene and 
     }
   `;
 
-  const { output } = await generate({
+  const { output } = await ai.generate({
     model: googleAI('gemini-1.5-flash'),
     prompt: prompt,
     output: {
