@@ -13,6 +13,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/layout/sidebar';
 
 const featureVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -101,22 +103,27 @@ export default function LandingPage() {
 
 
   return (
-    <div className="flex min-h-screen flex-col">
-       <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm">
-        <div className="container flex h-14 items-center">
-            <Link href="/" className="flex items-center gap-2.5">
-                <Icons.logo className="h-7 w-7 text-primary" />
-                <span className="text-lg font-semibold tracking-tight text-primary">
-                    Career Compass
-                </span>
-            </Link>
-          <nav className="ml-auto flex items-center gap-4">
-             <Button asChild>
-                <Link href="/quiz">Get Started</Link>
-            </Button>
-          </nav>
-        </div>
-      </header>
+    <SidebarProvider defaultOpen={false}>
+      <AppSidebar />
+      <div className="flex min-h-screen flex-col">
+        <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur-sm">
+          <div className="container flex h-14 items-center">
+            <div className="flex items-center gap-2.5">
+              <SidebarTrigger className="md:hidden" />
+              <Link href="/" className="flex items-center gap-2.5">
+                  <Icons.logo className="h-7 w-7 text-primary" />
+                  <span className="text-lg font-semibold tracking-tight text-primary">
+                      Career Compass
+                  </span>
+              </Link>
+            </div>
+            <nav className="ml-auto flex items-center gap-4">
+              <Button asChild>
+                  <Link href="/quiz">Get Started</Link>
+              </Button>
+            </nav>
+          </div>
+        </header>
         <main className="flex-1">
             {/* Hero Section */}
             <section className="container grid place-items-center gap-6 pb-8 pt-6 text-center md:py-10">
@@ -339,6 +346,7 @@ export default function LandingPage() {
                 </div>
             </div>
         </footer>
-    </div>
+      </div>
+    </SidebarProvider>
   );
 }
