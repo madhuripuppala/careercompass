@@ -58,22 +58,31 @@ export async function getPersonalizedStep(
   input: PersonalizeStepInput
 ): Promise<PersonalizedStep> {
     const filledPrompt = personalizePrompt.replace('{{{task}}}', input.task);
+    let text = '';
 
     try {
         const result = await model.generateContent(filledPrompt);
         const response = await result.response;
-        const text = response.text();
-        const parsed = JSON.parse(text);
+        text = response.text();
+        
+        // Clean the response to remove markdown and other non-JSON characters
+        const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+        const parsed = JSON.parse(cleanedText);
 
         const validation = PersonalizedStepSchema.safeParse(parsed);
 
         if (!validation.success) {
-            console.error("AI output validation failed:", validation.error);
+            console.error("AI output validation failed:", validation.error.flatten());
+            // Log the problematic data for debugging
+            console.error("Invalid data received from AI:", cleanedText);
             throw new Error("The AI returned an invalid plan format.");
         }
         return validation.data;
     } catch (error) {
         console.error("Failed to get personalized plan or parse AI output:", error);
+        // Log the raw text that failed to parse
+        console.error("Raw AI output that caused the error:", text);
         throw new Error("The AI returned an invalid plan. Please try again.");
     }
 }
