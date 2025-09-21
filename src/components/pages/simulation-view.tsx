@@ -3,10 +3,145 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Briefcase } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Briefcase, Loader2, RefreshCw } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { careers } from '@/lib/data';
+import { getSimulationStep, type SimulationInput, type SimulationOutput } from '@/ai/flows/simulation-flow';
+import { useToast } from '@/hooks/use-toast';
+import { AnimatePresence, motion } from 'framer-motion';
+
+type HistoryItem = {
+  scenario: string;
+  choice: string;
+};
+
+function InteractiveSimulation({ careerId }: { careerId: string }) {
+  const { toast } = useToast();
+  const careerDetails = careers.find(c => c.id === careerId);
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentStep, setCurrentStep] = useState<SimulationOutput | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [isChoosing, setIsChoosing] = useState(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: <explanation>
+  useState(() => {
+    const startSimulation = async () => {
+      setIsLoading(true);
+      try {
+        const initialStep = await getSimulationStep({
+          careerTitle: careerDetails!.title,
+          history: [],
+        });
+        setCurrentStep(initialStep);
+      } catch (error) {
+        console.error("Failed to start simulation:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Simulation Error',
+          description: "The AI couldn't start the simulation. Please try again.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    startSimulation();
+  });
+  
+  const handleChoice = async (choice: { id: string; text: string }) => {
+    if (!currentStep) return;
+    setIsChoosing(true);
+
+    const newHistory: HistoryItem[] = [...history, { scenario: currentStep.scenario, choice: choice.text }];
+    setHistory(newHistory);
+
+    try {
+      const nextStep = await getSimulationStep({
+        careerTitle: careerDetails!.title,
+        history: newHistory,
+      });
+      setCurrentStep(nextStep);
+    } catch (error) {
+       console.error("Failed to get next step:", error);
+       toast({
+          variant: 'destructive',
+          title: 'Simulation Error',
+          description: "The AI couldn't continue the story. Please try again.",
+       });
+    } finally {
+        setIsChoosing(false);
+    }
+  };
+  
+  const restartSimulation = async () => {
+    setIsLoading(true);
+    setHistory([]);
+    try {
+        const initialStep = await getSimulationStep({
+          careerTitle: careerDetails!.title,
+          history: [],
+        });
+        setCurrentStep(initialStep);
+      } catch (error) {
+        console.error("Failed to restart simulation:", error);
+        toast({
+          variant: 'destructive',
+          title: 'Simulation Error',
+          description: "The AI couldn't restart the simulation. Please try again.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+  }
+
+  if (isLoading) {
+    return (
+        <div className="flex h-full min-h-[20rem] flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed bg-muted text-center text-muted-foreground">
+            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+            <p className="font-medium">The AI is preparing your simulation...</p>
+        </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+        <AnimatePresence mode="wait">
+            <motion.p 
+                key={currentStep?.scenario}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ duration: 0.5 }}
+                className="text-lg leading-relaxed text-foreground"
+            >
+                {currentStep?.scenario}
+            </motion.p>
+        </AnimatePresence>
+        
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {currentStep?.choices.map((choice) => (
+                <Button 
+                    key={choice.id} 
+                    variant="outline" 
+                    size="lg" 
+                    className="h-auto min-h-[4rem] whitespace-normal"
+                    onClick={() => handleChoice(choice)}
+                    disabled={isChoosing}
+                >
+                    {isChoosing ? <Loader2 className="h-5 w-5 animate-spin" /> : choice.text}
+                </Button>
+            ))}
+        </div>
+
+        <div className="pt-4 border-t">
+            <Button variant="ghost" onClick={restartSimulation} disabled={isChoosing || isLoading}>
+                <RefreshCw className="mr-2 h-4 w-4" /> Restart Simulation
+            </Button>
+        </div>
+    </div>
+  );
+}
+
 
 export function SimulationView() {
   const [selectedCareer, setSelectedCareer] = useState<string>('');
@@ -42,21 +177,19 @@ export function SimulationView() {
   return (
     <Card>
        <CardHeader>
-         <div className="flex items-center gap-4">
-            <Briefcase className="h-6 w-6 text-primary" />
-            <div>
-              <CardTitle>A Day as a {careerDetails?.title}</CardTitle>
-              <p className="text-sm text-muted-foreground">An interactive AI simulation</p>
+         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+                <Briefcase className="h-8 w-8 text-primary" />
+                <div>
+                <CardTitle>A Day as a {careerDetails?.title}</CardTitle>
+                <CardDescription>An interactive AI simulation</CardDescription>
+                </div>
             </div>
+            <Button variant="outline" onClick={() => setSelectedCareer('')}>Choose a different career</Button>
          </div>
        </CardHeader>
       <CardContent>
-        <div className="flex h-full min-h-[20rem] flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed bg-muted text-center text-muted-foreground">
-            <Briefcase className="h-12 w-12 text-primary" />
-            <p className="font-medium">The Day in the Life simulation is currently unavailable.</p>
-            <p>This feature has been temporarily disabled.</p>
-            <Button variant="outline" onClick={() => setSelectedCareer('')}>Choose a different career</Button>
-        </div>
+        <InteractiveSimulation careerId={selectedCareer} />
       </CardContent>
     </Card>
   );
