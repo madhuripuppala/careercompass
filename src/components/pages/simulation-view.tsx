@@ -2,6 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import type { User } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Briefcase, Loader2, RefreshCw } from 'lucide-react';
@@ -17,7 +18,7 @@ type HistoryItem = {
   choice: string;
 };
 
-const getUsername = (user: any) => {
+const getUsername = (user: User | null): string => {
     if (!user) return 'Guest';
     return user.displayName || user.email?.split('@')[0] || 'Guest';
 }
@@ -42,12 +43,12 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
           history: [],
         });
         setCurrentStep(initialStep);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to start simulation:", error);
         toast({
           variant: 'destructive',
-          title: 'Simulation Error',
-          description: "The AI couldn't start the simulation. Please try again.",
+          title: 'Failed to start simulation',
+          description: error.message || "The AI couldn't start the simulation. Please try again.",
         });
       } finally {
         setIsLoading(false);
@@ -70,12 +71,12 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
         history: newHistory,
       });
       setCurrentStep(nextStep);
-    } catch (error) {
+    } catch (error: any) {
        console.error("Failed to get next step:", error);
        toast({
           variant: 'destructive',
           title: 'Simulation Error',
-          description: "The AI couldn't continue the story. Please try again.",
+          description: error.message || "The AI couldn't continue the story. Please try again.",
        });
     } finally {
         setIsChoosing(false);
@@ -93,12 +94,12 @@ function InteractiveSimulation({ careerId }: { careerId: string }) {
           history: [],
         });
         setCurrentStep(initialStep);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Failed to restart simulation:", error);
         toast({
           variant: 'destructive',
-          title: 'Simulation Error',
-          description: "The AI couldn't restart the simulation. Please try again.",
+          title: 'Failed to restart simulation',
+          description: error.message || "The AI couldn't restart the simulation. Please try again.",
         });
       } finally {
         setIsLoading(false);
