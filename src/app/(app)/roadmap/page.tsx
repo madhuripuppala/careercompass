@@ -1,23 +1,21 @@
 
+'use client';
+
 import { RoadmapView } from '@/components/pages/roadmap-view';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Map, Search } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 
-type RoadmapPageProps = {
-  searchParams?: {
-    career?: string;
-  };
-};
-
-export default function RoadmapPage({ searchParams }: RoadmapPageProps) {
-  const selectedCareerId = searchParams?.career;
+export default function RoadmapPage() {
+  const searchParams = useSearchParams();
+  const selectedCareer = searchParams.get('career');
 
   return (
     <div className="mx-auto max-w-4xl space-y-8">
-      {selectedCareerId ? (
-        <RoadmapView selectedCareerId={selectedCareerId} />
+      {selectedCareer ? (
+        <RoadmapView selectedCareer={selectedCareer} />
       ) : (
         <Card className="text-center">
           <CardContent className="p-10">

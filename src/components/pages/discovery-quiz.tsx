@@ -42,43 +42,12 @@ const questions = [
   },
 ];
 
-function QuizResult({ result }: { result: RecommendationOutput }) {
-  const recommendedCareer = careers.find(c => c.id === result.careerId);
-
-  return (
-    <div className="flex flex-col items-center text-center">
-      <div className="p-4 bg-primary/10 rounded-full mb-4">
-        <Sparkles className="h-10 w-10 text-primary" />
-      </div>
-      <h2 className="text-2xl font-bold">Your AI-Powered Recommendation</h2>
-      <p className="mt-2 text-muted-foreground">Based on your answers, here's a career path that might be a great fit for you.</p>
-
-      <Card className="mt-6 w-full text-left">
-        <CardHeader>
-          <CardTitle>{recommendedCareer?.title || 'No Title Found'}</CardTitle>
-          <CardDescription>{recommendedCareer?.description}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <h4 className="font-semibold text-card-foreground/90">Why it's a good fit:</h4>
-          <p className="mt-1 text-card-foreground/80">{result.reasoning}</p>
-        </CardContent>
-        <CardFooter>
-            <Button asChild className="w-full">
-              <Link href={`/careers?recommendation_id=${result.careerId}`}>Explore Recommended Careers</Link>
-            </Button>
-        </CardFooter>
-      </Card>
-    </div>
-  )
-}
 
 export function DiscoveryQuiz() {
   const router = useRouter();
   const { toast } = useToast();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Partial<RecommendationInput>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [result, setResult] = useState<RecommendationOutput | null>(null);
 
   const handleNext = () => {
     if (step < questions.length - 1) {
@@ -97,31 +66,13 @@ export function DiscoveryQuiz() {
   };
   
   const handleSubmit = async () => {
-    setIsSubmitting(true);
     toast({
-        title: "Analyzing your answers...",
-        description: "Our AI is crafting your personalized recommendation.",
+        title: "On your way!",
+        description: "Let's see what the AI recommends for you.",
     });
 
-    try {
-        const result = await getCareerRecommendation(answers as RecommendationInput);
-        setResult(result);
-        
-        toast({
-            title: "Quiz Completed!",
-            description: "Here is your AI-recommended career path.",
-        });
-
-    } catch (error) {
-        console.error("Error getting recommendation: ", error);
-        toast({
-            variant: 'destructive',
-            title: 'An Error Occurred',
-            description: 'We couldn\'t generate a recommendation right now. Please try again.',
-        });
-    } finally {
-        setIsSubmitting(false);
-    }
+    const queryParams = new URLSearchParams(answers as Record<string, string>);
+    router.push(`/careers?${queryParams.toString()}`);
   }
 
   const currentQuestion = questions[step];
@@ -135,13 +86,10 @@ export function DiscoveryQuiz() {
         <CardHeader>
           <CardTitle className="text-2xl">Find Your Career Path</CardTitle>
           <CardDescription>
-            {result ? "Here's your personalized result." : "Answer a few questions to get a personalized, AI-powered career recommendation."}
+            Answer a few questions to get a personalized, AI-powered career recommendation.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {result ? (
-            <QuizResult result={result} />
-          ) : (
             <div className="space-y-8">
               <div>
                 <Label>Progress</Label>
@@ -156,28 +104,26 @@ export function DiscoveryQuiz() {
                   placeholder={currentQuestion.placeholder}
                   className="mt-4"
                   rows={5}
-                  disabled={isSubmitting}
                 />
               </div>
 
               <div className="flex justify-between items-center">
-                <Button variant="outline" onClick={handleBack} disabled={step === 0 || isSubmitting}>
+                <Button variant="outline" onClick={handleBack} disabled={step === 0}>
                   <ArrowLeft className="mr-2 h-4 w-4" /> Back
                 </Button>
                 
                 {isFinalStep ? (
-                   <Button onClick={handleSubmit} disabled={!canProceed || isSubmitting}>
-                     {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                     {isSubmitting ? 'Analyzing...' : 'See My Recommendation'}
+                   <Button onClick={handleSubmit} disabled={!canProceed}>
+                     <Send className="mr-2 h-4 w-4" />
+                     See My Recommendations
                    </Button>
                 ) : (
-                    <Button onClick={handleNext} disabled={!canProceed || isSubmitting}>
+                    <Button onClick={handleNext} disabled={!canProceed}>
                      Next
                    </Button>
                 )}
               </div>
             </div>
-          )}
         </CardContent>
       </Card>
     </div>

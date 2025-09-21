@@ -1,9 +1,9 @@
 
 'use server';
 /**
- * @fileOverview An AI flow for recommending a career based on user quiz answers.
+ * @fileOverview An AI flow for recommending careers based on user quiz answers.
  *
- * - getCareerRecommendation - A function that takes quiz answers and returns a recommended career ID.
+ * - getCareerRecommendation - A function that takes quiz answers and returns a list of recommended careers.
  * - RecommendationInput - The input type for the getCareerRecommendation function.
  * - RecommendationOutput - The return type for the getCareerRecommendation function.
  */
@@ -32,13 +32,18 @@ const RecommendationInputSchema = z.object({
 });
 export type RecommendationInput = z.infer<typeof RecommendationInputSchema>;
 
-const RecommendationOutputSchema = z.object({
-  careerId: z.string().describe('The ID of the recommended career path.'),
+const CareerSuggestionSchema = z.object({
+  title: z.string().describe('The title of the recommended career path.'),
+  description: z.string().describe('A brief, one-sentence summary of what this career involves.'),
   reasoning: z
     .string()
     .describe(
-      'A brief, 2-3 sentence explanation for why this career was recommended.'
+      'A brief, 2-3 sentence explanation for why this career was recommended for the user.'
     ),
+});
+
+const RecommendationOutputSchema = z.object({
+  recommendations: z.array(CareerSuggestionSchema),
 });
 export type RecommendationOutput = z.infer<typeof RecommendationOutputSchema>;
 
@@ -76,7 +81,7 @@ export async function getCareerRecommendation(
   });
 
   const prompt = `
-    You are a career advisor AI. Your task is to recommend the most suitable career for a user and provide a brief justification for your choice.
+    You are a career advisor AI. Your task is to recommend 3-5 suitable careers for a user and provide a brief justification for each choice.
 
     Analyze the user's profile below:
     - **Career Goals:** ${input.goals}
@@ -85,16 +90,29 @@ export async function getCareerRecommendation(
     - **Work Preferences & Values:** ${input.preferences}
     - **Obstacles:** ${input.obstacles}
 
-    Based on this information, choose the single best career path from the following list. 
-    Respond ONLY with a valid JSON object containing the chosen "careerId" and a "reasoning" field explaining your choice in 2-3 sentences.
+    Based on this information, generate a list of 3 to 5 diverse and relevant career suggestions.
+    You can suggest common careers, but also try to include at least one or two more creative or less obvious options that might be a good fit.
     
+    Respond ONLY with a valid JSON object that matches the following schema.
+
     Example Response:
     {
-        "careerId": "software-engineer",
-        "reasoning": "Given your strong Python skills and interest in building things, software engineering is a great fit. It aligns with your goal of finding a stable job in tech and offers many opportunities for growth."
+      "recommendations": [
+        {
+          "title": "Software Engineer",
+          "description": "Build and maintain software applications, from web apps to mobile solutions.",
+          "reasoning": "Given your strong Python skills and interest in building things, software engineering is a great fit. It aligns with your goal of finding a stable job in tech and offers many opportunities for growth."
+        },
+        {
+          "title": "UX Researcher",
+          "description": "Understand user behaviors, needs, and motivations through observation techniques, task analysis, and other feedback methodologies.",
+          "reasoning": "Your background in psychology and interest in human-computer interaction makes you a strong candidate for UX Research. It combines your analytical skills with a desire to understand people."
+        }
+      ]
     }
 
-    Available Careers:
+    Do not use the list of available careers below. Generate new, personalized recommendations.
+    Available Careers (for context only, do not limit your suggestions to this list):
     ${JSON.stringify(availableCareers, null, 2)}
   `;
 
@@ -103,22 +121,18 @@ export async function getCareerRecommendation(
     const response = await result.response;
     const text = response.text();
     const parsed = RecommendationOutputSchema.parse(JSON.parse(text));
-    
-    // Validate that the returned careerId is one of the available options
-    if (careers.some((c) => c.id === parsed.careerId)) {
-      return parsed;
-    }
-    
-    // Fallback if the AI returns a non-existent careerId
-    throw new Error('AI returned an invalid careerId.');
-
+    return parsed;
   } catch (error) {
     console.error("Failed to get career recommendation or parse AI output:", error);
     // Fallback to a default if parsing or validation fails
     return {
-      careerId: 'software-engineer',
-      reasoning:
-        "Based on general demand and versatility, Software Engineer is a solid starting point. We encountered an issue generating a personalized recommendation, but this path offers a wide range of opportunities.",
+      recommendations: [
+        {
+          title: 'Software Engineer',
+          description: 'Build and maintain software applications, from web apps to mobile solutions.',
+          reasoning: "Based on general demand and versatility, Software Engineer is a solid starting point. We encountered an issue generating a personalized recommendation, but this path offers a wide range of opportunities.",
+        }
+      ],
     };
   }
 }
