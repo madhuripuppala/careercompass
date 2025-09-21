@@ -15,6 +15,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/layout/sidebar';
+import Image from 'next/image';
+import imageData from '@/app/lib/placeholder-images.json';
 
 const featureVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -126,34 +128,44 @@ export default function LandingPage() {
         </header>
         <main className="flex-1">
             {/* Hero Section */}
-            <section className="container grid place-items-center gap-6 pb-8 pt-6 text-center md:py-10">
-            <motion.div 
-                className="flex max-w-[980px] flex-col items-center gap-4"
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
+            <section className="container grid grid-cols-1 items-center gap-8 pb-8 pt-6 md:grid-cols-2 md:py-10">
+              <motion.div 
+                  className="flex max-w-[980px] flex-col items-start gap-4"
+                  initial={{ opacity: 0, x: -50 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.7 }}
+              >
+                  <h1 className="text-3xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
+                  Navigate Your Career Path <br className="hidden sm:inline" />
+                  with AI-Powered Guidance
+                  </h1>
+                  <p className="max-w-[700px] text-lg text-muted-foreground">
+                  Career Compass is your personal AI mentor, helping you discover inspirational careers, create personalized roadmaps, and connect with a community of peers.
+                  </p>
+                  <div className="flex gap-4">
+                    <Button asChild size="lg">
+                      <Link href="/quiz">Get Started</Link>
+                    </Button>
+                    <Button asChild variant="outline" size="lg">
+                      <Link href="/careers">Explore Careers</Link>
+                    </Button>
+                  </div>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.7 }}
-            >
-                <h1 className="text-3xl font-extrabold leading-tight tracking-tighter md:text-5xl lg:text-6xl">
-                Navigate Your Career Path <br className="hidden sm:inline" />
-                with AI-Powered Guidance
-                </h1>
-                <p className="max-w-[700px] text-lg text-muted-foreground">
-                Career Compass is your personal AI mentor, helping you discover inspirational careers, create personalized roadmaps, and connect with a community of peers.
-                </p>
-            </motion.div>
-            <motion.div 
-                className="flex gap-4"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.2 }}
-            >
-                <Button asChild size="lg">
-                <Link href="/quiz">Get Started</Link>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                <Link href="/careers">Explore Careers</Link>
-                </Button>
-            </motion.div>
+              >
+                  <Image 
+                    src={imageData['landing-hero'].src}
+                    width={imageData['landing-hero'].width}
+                    height={imageData['landing-hero'].height}
+                    alt="Students collaborating on a project"
+                    data-ai-hint={imageData['landing-hero'].hint}
+                    className="rounded-xl shadow-2xl"
+                    priority
+                  />
+              </motion.div>
             </section>
 
             {/* Features Section */}
@@ -208,18 +220,28 @@ export default function LandingPage() {
 
             {/* About Us Section */}
             <motion.section
-            className="bg-muted/50"
+            className="bg-background"
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.5 }}
+            viewport={{ once: true, amount: 0.3 }}
             variants={sectionVariants}
             >
-                <div className="container py-8 md:py-12 lg:py-24">
-                    <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+                <div className="container grid grid-cols-1 md:grid-cols-2 items-center gap-12 py-8 md:py-12 lg:py-24">
+                     <div className="order-2 md:order-1">
                         <h2 className="text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">About Career Compass</h2>
                         <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
                         We believe every student deserves a clear path to a fulfilling career. Career Compass was born from the idea that career guidance should be personal, accessible, and inspiring. By leveraging the power of AI, we provide tools that demystify professional journeys and empower you to take confident next steps.
                         </p>
+                    </div>
+                     <div className="order-1 md:order-2">
+                        <Image
+                          src={imageData['about-us'].src}
+                          width={imageData['about-us'].width}
+                          height={imageData['about-us'].height}
+                          alt="Team brainstorming session"
+                          data-ai-hint={imageData['about-us'].hint}
+                          className="rounded-xl shadow-xl"
+                        />
                     </div>
                 </div>
             </motion.section>
@@ -234,7 +256,10 @@ export default function LandingPage() {
             >
                 <div className="mx-auto grid max-w-4xl grid-cols-1 gap-8 md:grid-cols-2">
                     <div className="space-y-4">
-                        <h2 className="text-3xl font-bold">Contact Us</h2>
+                        <div className="flex items-center gap-3">
+                          <MessageSquare className="h-8 w-8 text-primary" />
+                          <h2 className="text-3xl font-bold">Contact Us</h2>
+                        </div>
                         <p className="text-muted-foreground">
                             Have a question, a partnership proposal, or just want to say hello? We'd love to hear from you. Fill out the form, and our team will get back to you as soon as possible.
                         </p>
