@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { RoadmapView } from '@/components/pages/roadmap-view';
 import { Card, CardContent } from '@/components/ui/card';
-import { ArrowRight, Map } from 'lucide-react';
+import { ArrowRight, Map, Loader2 } from 'lucide-react';
 
 function FollowRoadmapCTA({ careerTitle }: { careerTitle: string }) {
     const encodedCareer = encodeURIComponent(careerTitle);
@@ -29,7 +29,8 @@ function FollowRoadmapCTA({ careerTitle }: { careerTitle: string }) {
     );
 }
 
-export default function CareerDetailPage() {
+
+function CareerDetailContent() {
     const searchParams = useSearchParams();
     const careerTitle = searchParams.get('title');
 
@@ -53,10 +54,16 @@ export default function CareerDetailPage() {
 
     return (
         <div className="mx-auto max-w-4xl space-y-8">
-            <Suspense fallback={<div>Loading...</div>}>
-                <RoadmapView selectedCareer={careerTitle} />
-                <FollowRoadmapCTA careerTitle={careerTitle} />
-            </Suspense>
+            <RoadmapView selectedCareer={careerTitle} />
+            <FollowRoadmapCTA careerTitle={careerTitle} />
         </div>
+    );
+}
+
+export default function CareerDetailPage() {
+    return (
+        <Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+            <CareerDetailContent />
+        </Suspense>
     );
 }

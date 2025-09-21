@@ -5,10 +5,11 @@ import { RoadmapView } from '@/components/pages/roadmap-view';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Map, Search } from 'lucide-react';
+import { Map, Search, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-export default function RoadmapPage() {
+function RoadmapPageContent() {
   const searchParams = useSearchParams();
   const selectedCareer = searchParams.get('career');
 
@@ -35,4 +36,13 @@ export default function RoadmapPage() {
       )}
     </div>
   );
+}
+
+
+export default function RoadmapPage() {
+  return (
+    <Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+      <RoadmapPageContent />
+    </Suspense>
+  )
 }
