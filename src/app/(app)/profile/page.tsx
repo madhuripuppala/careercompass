@@ -118,40 +118,6 @@ export default function ProfilePage() {
       
       <ProfileStats stats={stats} />
 
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">My Milestones</h2>
-        <p className="mt-1 text-muted-foreground">A record of your achievements and challenges.</p>
-      </div>
-
-      <div className="space-y-4">
-        {loadingPosts ? (
-          <div className="flex justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : posts.length === 0 ? (
-          <p className="text-center text-muted-foreground py-10">No milestones have been posted yet.</p>
-        ) : (
-          posts.map((post) => (
-            <Card key={post.id}>
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between">
-                  <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
-                  <Badge variant="secondary">{getCategoryLabel(post.category)}</Badge>
-                </div>
-              </CardContent>
-              <CardFooter className="flex justify-between text-xs text-muted-foreground bg-muted/50 py-2 px-6">
-                <span>
-                  {post.timestamp ? formatDistanceToNow(post.timestamp.toDate(), { addSuffix: true }) : 'just now'}
-                </span>
-                <div className="flex items-center gap-4">
-                  <span>🎉 {post.cheers} Cheers</span>
-                  <span>📝 {post.notesCount} Notes</span>
-                </div>
-              </CardFooter>
-            </Card>
-          ))
-        )}
-      </div>
     </div>
   );
 }

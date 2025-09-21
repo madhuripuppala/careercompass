@@ -25,13 +25,13 @@ import { ClientOnly } from '../client-only';
 
 
 const menuItems = [
-  { href: '/feed', label: 'Milestones', icon: Award },
   { href: '/quiz', label: 'Find Career', icon: Search },
   { href: '/careers', label: 'Inspiration', icon: Sparkles },
   { href: '/roadmap', label: 'My Roadmap', icon: MapIcon },
   { href: '/simulation', label: 'Day in a Life', icon: Briefcase },
   { href: '/study-room', label: 'Study Room', icon: Book },
   { href: '/meetups', label: 'Meetups', icon: Calendar },
+  { href: '/feed', label: 'Milestones', icon: Award },
 ];
 
 export function AppSidebar() {
@@ -41,6 +41,7 @@ export function AppSidebar() {
   
   const isLinkActive = (href: string) => {
     if (href === '/feed') return pathname === '/feed';
+    if (href === '/quiz') return pathname === '/quiz' || pathname === '/';
     // Special case for inspiration to avoid matching /careers/[id]
     if (href === '/careers') return pathname === '/careers';
     return pathname.startsWith(href);

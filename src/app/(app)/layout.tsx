@@ -18,7 +18,7 @@ const getTitle = (pathname: string): string => {
     if (pathname.startsWith('/study-room')) return 'Study Room';
     if (pathname.startsWith('/profile')) return 'My Profile';
     if (pathname.startsWith('/meetups')) return 'Meetups';
-    return 'Career Compass';
+    return 'Find Your Career';
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

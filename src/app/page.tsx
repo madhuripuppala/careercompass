@@ -139,10 +139,10 @@ export default function LandingPage() {
                     transition={{ duration: 0.7, delay: 0.2 }}
                 >
                     <Button asChild size="lg">
-                    <Link href="/feed">Get Started</Link>
+                    <Link href="/quiz">Get Started</Link>
                     </Button>
                     <Button asChild variant="outline" size="lg">
-                    <Link href="/quiz">Find Your Career</Link>
+                    <Link href="/careers">Explore Careers</Link>
                     </Button>
                 </motion.div>
                 </section>
