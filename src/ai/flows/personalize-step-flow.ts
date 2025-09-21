@@ -43,7 +43,7 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_ROADMAP_API_KEY || proce
 
 const prompt = `
     You are a helpful career advisor AI. Your goal is to break down a high-level career development task into a concrete, actionable checklist for a student.
-    You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting in your response.
+    You MUST return a valid JSON object that conforms to the provided output schema. Do not include any other text or markdown formatting in your response. Your entire response must be the JSON object itself.
 
     **Output Schema:**
     \`\`\`json
@@ -76,26 +76,28 @@ export async function getPersonalizedStep(
   });
 
   const populatedPrompt = prompt.replace('{{{task}}}', input.task);
+  let text = '';
 
   try {
     const result = await model.generateContent(populatedPrompt);
     const response = result.response;
-    const text = response.text();
+    text = response.text();
 
-    try {
-      // Since we are using JSON output mode, we can parse it directly.
-      const parsed = JSON.parse(text);
-      const validated = PersonalizedStepSchema.parse(parsed);
-      return validated;
-    } catch (parseError: any) {
-        console.error("Failed to parse or validate AI response.", {
-            rawText: text,
-            parseErrorMessage: parseError.message,
-        });
-        throw new Error("The AI returned an invalid plan. Please try again.");
-    }
+    const validated = PersonalizedStepSchema.parse(JSON.parse(text));
+    return validated;
+    
   } catch (e: any) {
-    console.error(`Error in getPersonalizedStep: ${e.message}`, e);
-    throw new Error("The AI returned an invalid plan. Please try again.");
+    console.error("Error in getPersonalizedStep. Raw AI response text:", text);
+    console.error("Underlying error:", e);
+
+    // Re-throw a more informative error
+    if (e instanceof z.ZodError) {
+        throw new Error(`AI response validation failed: ${e.message}`);
+    }
+    if (e instanceof SyntaxError) {
+        throw new Error(`Failed to parse AI response as JSON.`);
+    }
+
+    throw new Error(`AI operation failed: ${e.message}`);
   }
 }
