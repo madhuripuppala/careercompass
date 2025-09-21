@@ -13,6 +13,7 @@ import { useAuth } from '@/context/auth-context';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getFirestore, doc, setDoc, increment } from 'firebase/firestore';
 import { app } from '@/lib/firebase';
+import type { User } from 'firebase/auth';
 
 type StoryStep = {
     narrative: string;
@@ -20,7 +21,7 @@ type StoryStep = {
 };
 
 // Helper to safely get the user's name
-const getUsername = (user: any) => {
+const getUsername = (user: User | null): string => {
     if (!user) return 'Student';
     return user.displayName || user.email?.split('@')[0] || 'Student';
 };
@@ -250,4 +251,3 @@ export function SimulationView() {
       </Card>
   );
 }
-
