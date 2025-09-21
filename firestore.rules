@@ -3,26 +3,36 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny all
+  
+    // Default deny all access to collections not explicitly listed
     match /{document=**} {
       allow read, write: if false;
     }
-
-    // Allow public read/write for prototyping purposes
-    match /posts/{postId} {
+    
+    // Allow public read and write access to the studyRooms collection.
+    // This is for prototyping and should be secured in a real app.
+    match /studyRooms/{roomId} {
       allow read, write: if true;
     }
-    match /posts/{postId}/notes/{noteId} {
+
+    // Allow public read and write access to the posts collection
+    // and the notes subcollection.
+    match /posts/{postId} {
+      allow read, write: if true;
+
+      match /notes/{noteId} {
         allow read, write: if true;
+      }
     }
-    match /studyRooms/{roomId} {
-        allow read, write: if true;
-    }
-    match /meetups/{meetupId} {
-        allow read, write: if true;
-    }
+    
+    // Allow public read and write access to user-specific data.
     match /users/{userId} {
-        allow read, write: if true;
+      allow read, write: if true;
+    }
+    
+    // Allow public read and write access to meetups.
+    match /meetups/{meetupId} {
+       allow read, write: if true;
     }
   }
 }
